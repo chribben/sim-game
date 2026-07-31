@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.sites-static/
+.next/
+.open-next/
+.wrangler/
+next-env.d.ts
+sites-runtime/dist/
+sites-runtime/public/
+sites-runtime/.next/
+sites-runtime/next-env.d.ts
+.DS_Store
+*.local
+*.log
+coverage/
+playwright-report/
+test-results/
