@@ -17,22 +17,22 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@react-three/fiber": "^9.6.1",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "three": "^0.185.1",
+    "@react-three/fiber": "9.6.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "three": "0.185.1",
     "vinext": "1.0.0-beta.4",
-    "zustand": "^5.0.14"
+    "zustand": "5.0.14"
   },
   "devDependencies": {
-    "@playwright/test": "^1.62.1",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.4",
-    "@types/three": "^0.185.1",
-    "@vitejs/plugin-react": "^6.0.5",
+    "@playwright/test": "1.62.1",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "@types/three": "0.185.1",
+    "@vitejs/plugin-react": "6.0.5",
     "@vitejs/plugin-rsc": "0.5.26",
-    "typescript": "^7.0.2",
-    "vite": "^8.2.0",
-    "vitest": "^4.1.10"
+    "typescript": "7.0.2",
+    "vite": "8.2.0",
+    "vitest": "4.1.10"
   }
 }
