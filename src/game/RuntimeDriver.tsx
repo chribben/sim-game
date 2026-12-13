@@ -2,6 +2,9 @@ import { useFrame } from '@react-three/fiber';
 import { MathUtils } from 'three';
 
 import { useGameStore } from '../state/gameStore';
+import { updateWeather } from './environment/weather';
+import { shelter } from './environment/coast';
+import { updateLight } from './environment/light';
 import { clampFrameDelta } from './math';
 import type { GameRuntime } from './runtime';
 
@@ -10,12 +13,27 @@ interface RuntimeDriverProps {
 }
 
 export function RuntimeDriver({ runtime }: RuntimeDriverProps) {
-  useFrame((state, rawDelta) => {
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  useFrame((_, rawDelta) => {
     const delta = clampFrameDelta(rawDelta);
-    runtime.time = state.clock.elapsedTime;
+    runtime.time += delta;
+    runtime.swells.update(runtime.time);
+    updateLight(runtime.light, useGameStore.getState().timeOfDay, delta);
+    updateWeather(
+      runtime.weather,
+      useGameStore.getState().forecast,
+      delta,
+      runtime.time,
+      motion.matches,
+    );
+    const { x, z } = runtime.playerPosition;
+    const localScale = 1 - 0.73 * shelter(x, z);
     runtime.waveScale = MathUtils.damp(
       runtime.waveScale,
-      useGameStore.getState().waveHeight,
+      Math.min(
+        4,
+        useGameStore.getState().waveHeight + 0.9 * runtime.weather.gust,
+      ) * localScale,
       3.1,
       delta,
     );

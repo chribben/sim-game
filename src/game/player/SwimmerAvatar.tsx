@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AnimationMixer,
+  Group,
   Color,
   LoopRepeat,
   MathUtils,
@@ -10,6 +11,8 @@ import {
 } from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 
+import { createArmMotion } from './armMotion';
+import { walkingRig } from './gait';
 import type { GameRuntime } from '../runtime';
 
 interface SwimmerAvatarProps {
@@ -18,6 +21,9 @@ interface SwimmerAvatarProps {
 
 interface MixerState {
   mixer: AnimationMixer;
+  gait: ReturnType<typeof walkingRig>;
+  arms: ReturnType<typeof createArmMotion>;
+  dive: ReturnType<AnimationMixer['clipAction']> | null;
   crawlWeight: number;
   crawl: ReturnType<AnimationMixer['clipAction']> | null;
   float: ReturnType<AnimationMixer['clipAction']> | null;
@@ -31,6 +37,7 @@ const CRUISE_SPEED = 2.65;
  * The procedural swimmer remains visible if loading is slow or unavailable.
  */
 export function SwimmerAvatar({ runtime }: SwimmerAvatarProps) {
+  const axis = useRef<Group>(null);
   const [asset, setAsset] = useState<GLTF | null>(null);
   const mixerState = useRef<MixerState | null>(null);
 
@@ -68,7 +75,10 @@ export function SwimmerAvatar({ runtime }: SwimmerAvatarProps) {
       return;
     }
 
+    const gait = walkingRig(asset.scene);
     const mixer = new AnimationMixer(asset.scene);
+    const diveClip = asset.animations.find((clip) => clip.name === 'Dive');
+    const dive = diveClip ? mixer.clipAction(diveClip).play() : null;
     const crawlClip = asset.animations.find((clip) =>
       clip.name.toLowerCase().includes('crawl'),
     );
@@ -91,7 +101,16 @@ export function SwimmerAvatar({ runtime }: SwimmerAvatarProps) {
       float.play();
     }
 
-    mixerState.current = { mixer, crawlWeight: 0, crawl, float };
+    const arms = createArmMotion(asset.scene, [float, crawl, dive]);
+    mixerState.current = {
+      mixer,
+      gait,
+      arms,
+      dive,
+      crawlWeight: 0,
+      crawl,
+      float,
+    };
     return () => {
       mixer.stopAllAction();
       mixer.uncacheRoot(asset.scene);
@@ -100,6 +119,12 @@ export function SwimmerAvatar({ runtime }: SwimmerAvatarProps) {
   }, [asset]);
 
   useFrame((_, rawDelta) => {
+    const land = runtime.landing;
+    const rise = land.flight
+      ? 1 - MathUtils.smoothstep(land.flight, 0, 0.54)
+      : land.upright;
+    axis.current!.rotation.x = -Math.PI * 0.5 * (1 - rise);
+    axis.current!.scale.z = 0.79 + 0.11 * rise;
     const animation = mixerState.current;
     if (!animation) {
       return;
@@ -107,7 +132,7 @@ export function SwimmerAvatar({ runtime }: SwimmerAvatarProps) {
 
     const delta = Math.min(rawDelta, 1 / 20);
     const normalizedSpeed = MathUtils.clamp(
-      runtime.playerSpeed / CRUISE_SPEED,
+      Math.hypot(runtime.playerSpeed, runtime.playerVelocity.y) / CRUISE_SPEED,
       0,
       1.65,
     );
@@ -119,15 +144,28 @@ export function SwimmerAvatar({ runtime }: SwimmerAvatarProps) {
       delta,
     );
 
-    animation.crawl?.setEffectiveWeight(animation.crawlWeight);
+    const dive =
+      land.flight || land.plunge
+        ? 1
+        : animation.dive
+          ? MathUtils.smoothstep(runtime.depth, 0, 1.25)
+          : 0;
+    animation.dive?.setEffectiveWeight(dive);
+    animation.dive?.setEffectiveTimeScale(0.36 + normalizedSpeed * 1.27);
+    animation.crawl?.setEffectiveWeight(animation.crawlWeight * (1 - dive));
     animation.crawl?.setEffectiveTimeScale(0.67 + normalizedSpeed * 0.88);
-    animation.float?.setEffectiveWeight(1 - animation.crawlWeight);
+    animation.float?.setEffectiveWeight(
+      (1 - animation.crawlWeight) * (1 - dive),
+    );
     animation.float?.setEffectiveTimeScale(0.72);
+    animation.gait.restore();
     animation.mixer.update(delta);
+    animation.gait.update(runtime);
+    animation.arms(delta, land.flight > 0 || land.upright >= 0.5);
   });
 
   return (
-    <group rotation-x={-Math.PI / 2} scale={1.02}>
+    <group ref={axis} rotation-x={-Math.PI / 2} scale={[0.68, 1.06, 0.79]}>
       {asset ? <primitive object={asset.scene} /> : <ProceduralFallback />}
     </group>
   );
@@ -175,26 +213,50 @@ function ProceduralFallback() {
 
   return (
     <group>
-      <mesh position={[0, 0.28, 0]} scale={[0.78, 1, 0.54]} material={materials.suit}>
+      <mesh
+        position={[0, 0.28, 0]}
+        scale={[0.78, 1, 0.54]}
+        material={materials.suit}
+      >
         <capsuleGeometry args={[0.36, 0.38, 8, 18]} />
       </mesh>
-      <mesh position={[0, -0.02, 0]} scale={[1, 0.8, 0.72]} material={materials.suit}>
+      <mesh
+        position={[0, -0.02, 0]}
+        scale={[1, 0.8, 0.72]}
+        material={materials.suit}
+      >
         <sphereGeometry args={[0.29, 18, 12]} />
       </mesh>
-      <mesh position={[0, 0.34, -0.205]} scale={[1, 1.5, 0.22]} material={materials.panel}>
+      <mesh
+        position={[0, 0.34, -0.205]}
+        scale={[1, 1.5, 0.22]}
+        material={materials.panel}
+      >
         <sphereGeometry args={[0.2, 16, 10]} />
       </mesh>
-      <mesh position={[0, 0.41, -0.235]} scale={[1, 0.42, 0.18]} material={materials.accent}>
+      <mesh
+        position={[0, 0.41, -0.235]}
+        scale={[1, 0.42, 0.18]}
+        material={materials.accent}
+      >
         <sphereGeometry args={[0.15, 16, 8]} />
       </mesh>
 
       <mesh position={[0, 0.61, 0]} material={materials.skin}>
         <capsuleGeometry args={[0.095, 0.05, 6, 12]} />
       </mesh>
-      <mesh position={[0, 0.75, 0.02]} scale={[0.84, 1.04, 0.88]} material={materials.skin}>
+      <mesh
+        position={[0, 0.75, 0.02]}
+        scale={[0.84, 1.04, 0.88]}
+        material={materials.skin}
+      >
         <sphereGeometry args={[0.18, 18, 12]} />
       </mesh>
-      <mesh position={[0, 0.79, -0.045]} scale={[1, 1.03, 0.78]} material={materials.cap}>
+      <mesh
+        position={[0, 0.79, -0.045]}
+        scale={[1, 1.03, 0.78]}
+        material={materials.cap}
+      >
         <sphereGeometry args={[0.17, 18, 12]} />
       </mesh>
       <mesh position={[0, 0.78, 0.15]} material={materials.goggles}>
@@ -214,7 +276,11 @@ function ProceduralFallback() {
           <mesh position={[0, -0.42, 0]} material={materials.suit}>
             <capsuleGeometry args={[0.085, 0.2, 6, 12]} />
           </mesh>
-          <mesh position={[0, -0.61, 0]} scale={[0.72, 1, 0.52]} material={materials.skin}>
+          <mesh
+            position={[0, -0.61, 0]}
+            scale={[0.72, 1, 0.52]}
+            material={materials.skin}
+          >
             <capsuleGeometry args={[0.075, 0.06, 6, 10]} />
           </mesh>
         </group>
@@ -228,7 +294,11 @@ function ProceduralFallback() {
           <mesh position={[0, -0.56, 0]} material={materials.suit}>
             <capsuleGeometry args={[0.105, 0.17, 6, 12]} />
           </mesh>
-          <mesh position={[0, -0.84, 0.02]} scale={[0.72, 1, 0.52]} material={materials.skin}>
+          <mesh
+            position={[0, -0.84, 0.02]}
+            scale={[0.72, 1, 0.52]}
+            material={materials.skin}
+          >
             <capsuleGeometry args={[0.08, 0.13, 6, 10]} />
           </mesh>
         </group>

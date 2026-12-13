@@ -1,4 +1,6 @@
-import { Vector2, Vector3 } from 'three';
+import { MathUtils, Vector2, Vector3 } from 'three';
+import { shore, coast } from '../environment/coast';
+import type { ImpactWaves } from './impactWaves';
 
 export const MIN_WAVE_HEIGHT = 0.2;
 export const MAX_WAVE_HEIGHT = 4;
@@ -103,8 +105,9 @@ export function sampleOcean(
   time: number,
   waveScale: number,
   target: OceanSample = createOceanSample(),
+  swells?: ImpactWaves,
 ): OceanSample {
-  if (waveScale === 0) {
+  if (waveScale === 0 && !swells) {
     target.height = 0;
     target.verticalVelocity = 0;
     target.normal.set(0, 1, 0);
@@ -128,21 +131,48 @@ export function sampleOcean(
       cosine + wave.crestSharpness * 2 * Math.sin(phase * 2);
 
     height +=
-      wave.amplitude *
-      (sine - wave.crestSharpness * Math.cos(phase * 2));
+      wave.amplitude * (sine - wave.crestSharpness * Math.cos(phase * 2));
     derivativeX +=
       wave.amplitude * waveNumber * wave.direction[0] * shapeDerivative;
     derivativeZ +=
       wave.amplitude * waveNumber * wave.direction[1] * shapeDerivative;
-    verticalVelocity -=
-      wave.amplitude * wave.angularSpeed * shapeDerivative;
+    verticalVelocity -= wave.amplitude * wave.angularSpeed * shapeDerivative;
   }
 
   target.height = height * waveScale;
   target.verticalVelocity = verticalVelocity * waveScale;
-  target.normal
-    .set(-derivativeX * waveScale, 1, -derivativeZ * waveScale)
-    .normalize();
+  target.normal.set(-derivativeX * waveScale, 1, -derivativeZ * waveScale);
+  // Match the near-shore height and phase derivative in oceanVertexShader.
+  // The small lateral fold of the crest is only used for rendering.
+  if (z < -35 && z > -151 && Math.abs(x) < 111) {
+    const bed = shore(x, z);
+    if (bed > -3 && bed < 1.21) {
+      const d = coast.step;
+      const dx = (shore(x + d, z) - shore(x - d, z)) / (2 * d);
+      const dz = (shore(x, z + d) - shore(x, z - d)) / (2 * d);
+      const smooth = MathUtils.smoothstep;
+      const beach =
+        (1 - smooth(Math.hypot(dx, dz), 0.42, 1.3)) *
+        smooth(bed, -3, -1) *
+        (1 - smooth(bed, 0.48, 1.21));
+      const front =
+        bed * 3.25 - 1.91 * time + 0.22 * Math.sin(x * 1.7 + 0.23 * z);
+      const lip =
+        (0.5 + 0.5 * Math.cos(front)) ** 7 *
+        beach *
+        (1 - smooth(bed, -0.55, 0.09));
+      const tilt =
+        -0.21 * Math.sin(front - 0.45) * beach -
+        (1.33 * Math.sin(front) * lip) / Math.max(0.05, 1 + Math.cos(front));
+      target.height +=
+        beach * (0.115 + 0.21 * Math.cos(front - 0.45)) + 0.19 * lip;
+      target.verticalVelocity -= 1.91 * tilt;
+      target.normal.x -= tilt * 3.25 * dx;
+      target.normal.z -= tilt * 3.25 * dz;
+    }
+  }
+  swells?.apply(x, z, target);
+  target.normal.normalize();
 
   return target;
 }

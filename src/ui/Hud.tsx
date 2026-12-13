@@ -1,10 +1,11 @@
 import { useMemo, type CSSProperties } from 'react';
 
-import {
-  MAX_WAVE_HEIGHT,
-  MIN_WAVE_HEIGHT,
-} from '../game/ocean/waves';
-import { useGameStore } from '../state/gameStore';
+import { MAX_WAVE_HEIGHT, MIN_WAVE_HEIGHT } from '../game/ocean/waves';
+import { useShortcuts } from '../game/input/useKeyboard';
+import { forecasts } from '../game/environment/weather';
+import { times } from '../game/environment/light';
+import { CameraControls, PhotoHud } from './CameraControls';
+import { subjects, useGameStore } from '../state/gameStore';
 
 function seaStateLabel(height: number): string {
   if (height < 0.7) return 'Calm';
@@ -14,24 +15,50 @@ function seaStateLabel(height: number): string {
 }
 
 export function Hud() {
+  useShortcuts();
+  const forecast = useGameStore((state) => state.forecast);
+  const location = useGameStore((state) => state.location);
+  const hidden = useGameStore((state) => state.hidden);
+  const sound = useGameStore((state) => state.sound);
+  const toggleSound = useGameStore((state) => state.toggleSound);
+  const time = useGameStore((state) => state.timeOfDay);
+  const depth = useGameStore((state) => state.depth);
   const waveHeight = useGameStore((state) => state.waveHeight);
   const setWaveHeight = useGameStore((state) => state.setWaveHeight);
   const pointerLocked = useGameStore((state) => state.pointerLocked);
   const requestReset = useGameStore((state) => state.requestReset);
   const wavePercentage = useMemo(
     () =>
-      ((waveHeight - MIN_WAVE_HEIGHT) /
-        (MAX_WAVE_HEIGHT - MIN_WAVE_HEIGHT)) *
+      ((waveHeight - MIN_WAVE_HEIGHT) / (MAX_WAVE_HEIGHT - MIN_WAVE_HEIGHT)) *
       100,
     [waveHeight],
   );
 
+  const activity = useGameStore((s) => s.activity);
+  const ledge = useGameStore((s) => s.ledge);
+  const camera = useGameStore((s) => s.camera);
+  const subject = useGameStore((s) => s.subject);
+  const photo = useGameStore((s) => s.photo);
+  if (hidden) return null;
+  if (photo) return <PhotoHud />;
+  const flying = camera === 'Free';
+  const watching = camera === 'Wildlife';
+  const ready = ledge && !flying && !watching;
+  const status = watching
+    ? subjects[subject]
+    : flying
+      ? 'Free camera'
+      : activity !== 'Swimming'
+        ? activity
+        : depth
+          ? depth.toFixed(1) + ' m deep'
+          : 'Surface';
   return (
-    <div className="hud">
+    <div className={pointerLocked ? 'hud hud--playing' : 'hud'}>
       <header className="brand" aria-label="Swell ocean study">
-        <span className="brand__eyebrow">Interactive ocean study</span>
+        <span className="brand__eyebrow">Pacific Ocean</span>
         <h1>Swell</h1>
-        <span className="brand__edition">Desktop / WebGL 2</span>
+        <span className="brand__edition">{status}</span>
       </header>
 
       <section className="sea-panel" aria-labelledby="sea-state-title">
@@ -58,39 +85,161 @@ export function Hud() {
           value={waveHeight}
           style={{ '--wave-progress': `${wavePercentage}%` } as CSSProperties}
           onChange={(event) => setWaveHeight(event.currentTarget.valueAsNumber)}
+          onPointerUp={(event) => event.currentTarget.blur()}
         />
         <div className="slider-scale" aria-hidden="true">
           <span>Calm</span>
           <span>Severe</span>
         </div>
 
+        <div className="light-controls" role="group" aria-label="Time of day">
+          {times.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={option === time}
+              onClick={(event) => {
+                useGameStore.setState({ timeOfDay: option });
+                event.currentTarget.blur();
+              }}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+        <div
+          className="light-controls forecasts"
+          role="group"
+          aria-label="Weather"
+        >
+          {forecasts.map((mode) => (
+            <button
+              type="button"
+              title={mode === 'Auto' ? 'Passing showers (Y)' : mode + ' (Y)'}
+              key={mode}
+              aria-pressed={mode === forecast}
+              onClick={(e) => {
+                useGameStore.setState({ forecast: mode });
+                e.currentTarget.blur();
+              }}
+            >
+              {mode}
+            </button>
+          ))}
+        </div>
+        <CameraControls />
         <div className="panel-divider" />
 
-        <div className="control-grid">
-          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Swim</span>
-          <span><kbd>Mouse</kbd> Look</span>
-          <span><kbd>Shift</kbd> Sprint</span>
-          <span><kbd>R</kbd> Reset</span>
-        </div>
+        {!watching && (
+          <div className="control-grid">
+            <span>
+              <kbd>WASD</kbd> or <kbd aria-label="Arrow keys">← ↑ ↓ →</kbd>{' '}
+              {flying ? 'Fly' : activity === 'Walking' ? 'Walk' : 'Move'}
+            </span>
+            <span>
+              <kbd>Mouse</kbd> {watching ? 'Orbit' : 'Look'}
+            </span>
+            <span>
+              <kbd>C</kbd> {flying ? 'Descend' : 'Dive'}
+            </span>
+            <span>
+              <kbd>Space</kbd> {ready ? 'Dive' : 'Rise'}
+            </span>
+            <span>
+              <kbd>Shift</kbd> Sprint
+            </span>
+            <span>
+              <kbd>R</kbd> Reset
+            </span>
+          </div>
+        )}
 
-        <button className="reset-button" type="button" onClick={requestReset}>
-          Reset position
-        </button>
+        <div className="game-actions game-actions--tools">
+          <button
+            className="reset-button"
+            type="button"
+            aria-label="Ocean sound"
+            aria-pressed={sound === 'on'}
+            title="Toggle sound (M)"
+            onClick={(event) => {
+              toggleSound();
+              event.currentTarget.blur();
+            }}
+          >
+            <kbd>M</kbd>{' '}
+            {sound === 'on' ? 'Mute' : sound === 'off' ? 'Unmute' : 'Sound'}
+          </button>
+          <button
+            className="reset-button"
+            type="button"
+            title="Open photo mode"
+            onClick={() => useGameStore.getState().togglePhoto()}
+          >
+            <kbd>P</kbd> Photo
+          </button>
+        </div>
+        <div className="game-actions game-actions--travel">
+          <button
+            className="reset-button"
+            type="button"
+            title="Start at the island approach"
+            onClick={(e) => {
+              requestReset(true);
+              e.currentTarget.blur();
+            }}
+          >
+            <kbd>I</kbd> Island
+          </button>
+          <button
+            className="reset-button"
+            type="button"
+            title="Start in Pearl lagoon by the palm trail"
+            onClick={(e) => {
+              requestReset(false, true);
+              e.currentTarget.blur();
+            }}
+          >
+            <kbd>B</kbd> Beach
+          </button>
+          <button
+            className="reset-button"
+            type="button"
+            aria-label="Reset position"
+            onClick={(event) => {
+              requestReset();
+              event.currentTarget.blur();
+            }}
+          >
+            Reset
+          </button>
+        </div>
       </section>
 
       <div
-        className={`capture-prompt ${pointerLocked ? 'capture-prompt--locked' : ''}`}
+        className={`capture-prompt ${ready ? 'capture-prompt--dive' : pointerLocked ? 'capture-prompt--locked' : ''}`}
         aria-live="polite"
       >
         <span className="capture-prompt__dot" />
-        {pointerLocked ? 'Mouse captured · Esc to release' : 'Click the ocean to take control'}
+        {ready
+          ? 'Space · Dive from North lookout'
+          : watching
+            ? 'Mouse to orbit · N for next animal'
+            : flying
+              ? 'WASD or arrows to fly · Space up · C down'
+              : location === 'Pearl lagoon' || location === 'White sand'
+                ? 'Follow the palm trail to the lookout'
+                : pointerLocked
+                  ? 'Mouse captured · Esc to release'
+                  : 'Click the ocean to take control'}
       </div>
 
       {pointerLocked && <div className="reticle" aria-hidden="true" />}
 
       <footer className="hud-footer">
-        <span>Procedural water / shared surface model</span>
-        <span className="hud-footer__coordinate">47° N · Open water</span>
+        <span>H · Hide interface　 T · Light　 Y · Weather　 V · Camera</span>
+        <span className="hud-footer__coordinate">
+          {location === 'Open water' && depth ? 'Below the waves' : location}
+        </span>
       </footer>
     </div>
   );

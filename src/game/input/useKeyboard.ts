@@ -1,23 +1,10 @@
 import { useEffect, useRef } from 'react';
 
-import { useGameStore } from '../../state/gameStore';
+import { forecasts } from '../environment/weather';
+import { times } from '../environment/light';
+import { cameras, useGameStore } from '../../state/gameStore';
 
-export type GameKey =
-  | 'KeyW'
-  | 'KeyA'
-  | 'KeyS'
-  | 'KeyD'
-  | 'ShiftLeft'
-  | 'ShiftRight';
-
-const movementCodes = new Set<GameKey>([
-  'KeyW',
-  'KeyA',
-  'KeyS',
-  'KeyD',
-  'ShiftLeft',
-  'ShiftRight',
-]);
+import { isGameKey, type GameKey } from './movement';
 
 function isEditableTarget(target: EventTarget | null): boolean {
   return (
@@ -28,6 +15,87 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
+function ignoreKey(event: KeyboardEvent) {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented)
+    return true;
+  if (
+    event.target instanceof HTMLButtonElement &&
+    (event.code === 'Enter' || event.code === 'Space')
+  )
+    return true;
+  return (
+    isEditableTarget(event.target) &&
+    !(event.target instanceof HTMLInputElement && event.target.type === 'range')
+  );
+}
+
+// The menu is available before the first WebGL frame. Make its keyboard
+// shortcuts available at the same time, even while the models are loading.
+export function useShortcuts() {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (ignoreKey(event) || event.repeat) return;
+
+      const s = useGameStore.getState();
+      if (event.code === 'KeyB') {
+        s.requestReset(false, true);
+        return;
+      }
+      if (event.code === 'KeyP') {
+        s.togglePhoto();
+        return;
+      }
+      if (event.code === 'KeyV') {
+        s.setCamera(cameras[(cameras.indexOf(s.camera) + 1) % cameras.length]);
+        return;
+      }
+      if (/^Digit[1-4]$/.test(event.code)) {
+        s.setCamera(cameras[Number(event.code.at(-1)) - 1]);
+        return;
+      }
+      if (event.code === 'KeyN') {
+        s.nextSubject();
+        return;
+      }
+      if (event.code === 'Enter' && s.photo) {
+        s.savePhoto();
+        return;
+      }
+      if (event.code === 'KeyI') {
+        useGameStore.getState().requestReset(true);
+        return;
+      }
+      if (event.code === 'KeyY') {
+        useGameStore.setState((state) => ({
+          forecast:
+            forecasts[
+              (forecasts.indexOf(state.forecast) + 1) % forecasts.length
+            ],
+        }));
+        return;
+      }
+      if (event.code === 'KeyT') {
+        useGameStore.setState((state) => ({
+          timeOfDay: times[(times.indexOf(state.timeOfDay) + 1) % times.length],
+        }));
+        return;
+      }
+
+      if (event.code === 'KeyH') {
+        useGameStore.setState((state) => ({ hidden: !state.hidden }));
+        return;
+      }
+
+      if (event.code === 'KeyR') {
+        useGameStore.getState().requestReset();
+        return;
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+}
+
 export function useKeyboard() {
   const pressed = useRef(new Set<GameKey>());
 
@@ -35,27 +103,16 @@ export function useKeyboard() {
     const clearPressed = () => pressed.current.clear();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isEditableTarget(event.target)) {
-        return;
-      }
-
-      if (event.code === 'KeyR' && !event.repeat) {
-        useGameStore.getState().requestReset();
-        return;
-      }
-
-      if (movementCodes.has(event.code as GameKey)) {
-        pressed.current.add(event.code as GameKey);
-        if (useGameStore.getState().pointerLocked) {
-          event.preventDefault();
-        }
-      }
+      if (!isGameKey(event.code) || ignoreKey(event)) return;
+      const arrow = event.code.startsWith('Arrow');
+      if (arrow && isEditableTarget(event.target)) return;
+      pressed.current.add(event.code);
+      if (arrow || useGameStore.getState().pointerLocked)
+        event.preventDefault();
     };
 
     const onKeyUp = (event: KeyboardEvent) => {
-      if (movementCodes.has(event.code as GameKey)) {
-        pressed.current.delete(event.code as GameKey);
-      }
+      if (isGameKey(event.code)) pressed.current.delete(event.code);
     };
 
     const onVisibilityChange = () => {

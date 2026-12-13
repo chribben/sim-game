@@ -1,9 +1,27 @@
-import { Vector3 } from 'three';
+import { Vector3, Vector4 } from 'three';
 
+import { createLanding } from './player/landing';
+import { createWeather } from './environment/weather';
+import { createLight } from './environment/light';
+import { ImpactWaves } from './ocean/impactWaves';
 import { DEFAULT_WAVE_HEIGHT } from './ocean/waves';
 
 export interface GameRuntime {
+  landing: ReturnType<typeof createLanding>;
+  turtles: Vector3[];
+  manta: Vector3;
+  weather: ReturnType<typeof createWeather>;
+  light: ReturnType<typeof createLight>;
+  depth: number;
+  underwater: boolean;
   time: number;
+  encounterStart: number;
+  whaleProfile: Vector4[];
+  dolphins: Vector4[];
+  impacts: Vector4[];
+  impactMotion: Vector4[];
+  impactIndex: number;
+  swells: ImpactWaves;
   waveScale: number;
   playerPosition: Vector3;
   playerVelocity: Vector3;
@@ -15,7 +33,21 @@ export interface GameRuntime {
 
 export function createGameRuntime(): GameRuntime {
   return {
+    landing: createLanding(),
+    turtles: [new Vector3(0, -100, 0), new Vector3(0, -100, 0)],
+    manta: new Vector3(0, -100, 0),
+    weather: createWeather(),
+    light: createLight(),
+    depth: 0,
+    underwater: false,
     time: 0,
+    encounterStart: 0,
+    whaleProfile: Array.from({ length: 8 }, () => new Vector4(0, -100, 0, 0)),
+    dolphins: Array.from({ length: 9 }, () => new Vector4(0, -100, 0, 0)),
+    impacts: Array.from({ length: 32 }, () => new Vector4(0, 0, -10, 0)),
+    impactMotion: Array.from({ length: 32 }, () => new Vector4()),
+    impactIndex: 0,
+    swells: new ImpactWaves(),
     waveScale: DEFAULT_WAVE_HEIGHT,
     playerPosition: new Vector3(0, 0, 0),
     playerVelocity: new Vector3(),

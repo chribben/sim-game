@@ -44,14 +44,15 @@ export function PointerLockInput({ runtime }: PointerLockInputProps) {
         return;
       }
 
-      runtime.cameraYaw -= event.movementX * 0.00175;
+      runtime.cameraYaw += event.movementX * 0.00175;
       runtime.cameraYaw =
         MathUtils.euclideanModulo(runtime.cameraYaw + Math.PI, TWO_PI) -
         Math.PI;
+      const alternate = useGameStore.getState().camera !== 'Follow';
       runtime.cameraPitch = MathUtils.clamp(
-        runtime.cameraPitch - event.movementY * 0.00145,
-        -0.08,
-        0.58,
+        runtime.cameraPitch + event.movementY * 0.00145,
+        alternate ? -1.42 : runtime.depth > 1 ? -0.85 : -0.08,
+        alternate ? 1.42 : runtime.landing.upright > 0.2 ? 0.91 : 0.58,
       );
     };
 

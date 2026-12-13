@@ -18,8 +18,8 @@ interface BuoyProps extends BuoysProps {
 const WORLD_UP = new Vector3(0, 1, 0);
 const BUOY_POSITIONS = [
   { position: [-17, -27] as const, accent: 'coral' as const, scale: 1 },
-  { position: [31, -58] as const, accent: 'ivory' as const, scale: 0.9 },
-  { position: [-62, -96] as const, accent: 'coral' as const, scale: 1.15 },
+  { position: [7, -39] as const, accent: 'ivory' as const, scale: 0.9 },
+  { position: [-38, -57] as const, accent: 'coral' as const, scale: 1.15 },
   { position: [87, -145] as const, accent: 'ivory' as const, scale: 1.25 },
 ];
 
@@ -40,12 +40,14 @@ function Buoy({ runtime, position, accent = 'coral', scale = 1 }: BuoyProps) {
       return;
     }
 
+    group.visible = !runtime.underwater;
     const surface = sampleOcean(
       position[0],
       position[1],
       runtime.time,
       runtime.waveScale,
       scratch.sample,
+      runtime.swells,
     );
     group.position.set(position[0], surface.height - 0.14, position[1]);
     scratch.alignment.setFromUnitVectors(WORLD_UP, surface.normal);

@@ -4,8 +4,14 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react()],
   build: {
-    // Three.js is the application runtime, not a lazily visited route. Its
-    // minified bundle is expected to be larger than a typical DOM-only app.
+    // Keep the large renderer cacheable across changes to the game.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }],
+        },
+      },
+    },
     chunkSizeWarningLimit: 1_200,
   },
   server: {

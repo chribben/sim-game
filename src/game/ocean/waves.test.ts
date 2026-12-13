@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { ImpactWaves } from './impactWaves';
 import {
   WAVE_COMPONENTS,
   WAVE_COUNT,
@@ -9,6 +10,13 @@ import {
 } from './waves';
 
 describe('sampleOcean', () => {
+  it('includes the shoreline wash in the vertical velocity', () => {
+    const sample = (t: number) => sampleOcean(0, -98.6, t, 0.4);
+    const dt = 0.00001;
+    const velocity = (sample(4 + dt).height - sample(4 - dt).height) / (2 * dt);
+    expect(sample(4).verticalVelocity).toBeCloseTo(velocity, 5);
+    expect(sample(4).normal.length()).toBeCloseTo(1);
+  });
   it('returns a flat surface when wave scale is zero', () => {
     const sample = sampleOcean(13, -8, 19, 0);
 
@@ -102,5 +110,71 @@ describe('sampleOcean', () => {
       (epsilon * 2);
 
     expect(sample.verticalVelocity).toBeCloseTo(finiteVelocity, 5);
+  });
+});
+
+describe('wildlife impact waves', () => {
+  function surface(swells: ImpactWaves, x: number, z: number, time: number) {
+    swells.update(time);
+    return sampleOcean(x, z, time, 0, createOceanSample(), swells);
+  }
+
+  it('carries a broadside crest, trough and secondary wave out to the swimmer', () => {
+    const swells = new ImpactWaves();
+    swells.emit('breach', 0, -15.3, 0, 0);
+    expect(surface(swells, 0, -12, 0.55).height).toBeGreaterThan(1);
+    expect(surface(swells, 0, -18.6, 0.55).height).toBeLessThan(0.65);
+    expect(surface(swells, 0, 0, 0.55).height).toBe(0);
+    expect(surface(swells, 0, 0, 3.1).height).toBeGreaterThan(0.5);
+    expect(surface(swells, 0, 0, 4).height).toBeLessThan(-0.12);
+    expect(surface(swells, 0, 0, 5).height).toBeGreaterThan(0.05);
+    expect(surface(swells, 0, 0, 8).height).toBe(0);
+    expect(swells.uniforms.uImpactCount.value).toBe(0);
+  });
+
+  it('keeps dolphin ripples low and lets them fade within two seconds', () => {
+    const swells = new ImpactWaves();
+    swells.emit('leap', 0, 0, 0, 0);
+    const takeoff = surface(swells, 0, 0.58, 0.2).height;
+    expect(takeoff).toBeGreaterThan(0.02);
+    expect(takeoff).toBeLessThan(0.04);
+    swells.emit('dive', 4, 0, 0, 0.8);
+    surface(swells, 4, 0, 2.8);
+    expect(swells.uniforms.uImpactCount.value).toBe(0);
+  });
+
+  it('lets dolphin wakes overlap and clears active and pending waves on reset', () => {
+    const swells = new ImpactWaves();
+    swells.emit('dive', 0, 0, 0, 1);
+    const one = surface(swells, 0, 1.08, 1.38).height;
+    expect(one).toBeGreaterThan(0.03);
+    expect(one).toBeLessThan(0.07);
+    swells.emit('dive', 0, 0, 0, 1);
+    expect(surface(swells, 0, 1.08, 1.38).height).toBeCloseTo(2 * one, 8);
+    swells.emit('breach', 0, 0, 0, 2);
+    swells.clear();
+    expect(surface(swells, 0, 1.08, 1.38).height).toBeCloseTo(0, 10);
+    expect(surface(swells, 0, 3.3, 2.55).height).toBeCloseTo(0, 10);
+  });
+
+  it('keeps slope and vertical velocity consistent during growth and decay', () => {
+    const swells = new ImpactWaves();
+    swells.emit('breach', 1, -2, 0.37, 0);
+    const d = 0.00001;
+    for (const [x, z, t] of [
+      [2, -0.3, 0.28],
+      [4, 2, 1.1],
+      [12, 20, 5.25],
+    ]) {
+      const sample = surface(swells, x, z, t);
+      const h = (a: number, b: number, c: number) =>
+        surface(swells, a, b, c).height;
+      const dx = (h(x + d, z, t) - h(x - d, z, t)) / (2 * d);
+      const dz = (h(x, z + d, t) - h(x, z - d, t)) / (2 * d);
+      const dt = (h(x, z, t + d) - h(x, z, t - d)) / (2 * d);
+      expect(-sample.normal.x / sample.normal.y).toBeCloseTo(dx, 6);
+      expect(-sample.normal.z / sample.normal.y).toBeCloseTo(dz, 6);
+      expect(sample.verticalVelocity).toBeCloseTo(dt, 6);
+    }
   });
 });

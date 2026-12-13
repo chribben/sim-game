@@ -1,14 +1,22 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
+  DataTexture,
+  DataUtils,
+  FramebufferTexture,
+  HalfFloatType,
+  UnsignedByteType,
+  Vector2,
+  LinearFilter,
+  RedFormat,
   Color,
-  FrontSide,
+  DoubleSide,
   Mesh,
   ShaderMaterial,
   Vector3,
 } from 'three';
 
-import { SUN_DIRECTION } from '../environment/SkyDome';
+import { coast, heights } from '../environment/coast';
 import type { GameRuntime } from '../runtime';
 import { oceanFragmentShader, oceanVertexShader } from './shaders';
 import {
@@ -33,28 +41,54 @@ const OCEAN_SEGMENTS = 384;
 export function Ocean({ runtime }: OceanProps) {
   const meshRef = useRef<Mesh>(null);
 
+  const chart = useMemo(() => {
+    // The swash height is only a few centimetres. A byte per sample
+    // produces visible terraces in the sand and noisy slope estimates.
+    const data = Uint16Array.from(heights, (h) =>
+      DataUtils.toHalfFloat(Math.min(1, Math.max(0, (h + 16) / 42.5))),
+    );
+    const map = new DataTexture(
+      data,
+      coast.width,
+      coast.rows,
+      RedFormat,
+      HalfFloatType,
+    );
+    map.magFilter = map.minFilter = LinearFilter;
+    map.needsUpdate = true;
+    return map;
+  }, []);
   const material = useMemo(
     () =>
       new ShaderMaterial({
         vertexShader: oceanVertexShader,
         fragmentShader: oceanFragmentShader,
-        side: FrontSide,
+        side: DoubleSide,
+        forceSinglePass: true,
         toneMapped: true,
         // Rendering after opaque actors lets the subtle local transmission
-        // window tint submerged limbs instead of erasing them. The ocean is a
-        // single transparent surface and becomes fully opaque before the
-        // horizon, so disabling depth writes is safe for this scene.
+        // window tint submerged limbs. Writing depth clips later spray and
+        // bubbles where they meet the displaced water surface.
         transparent: true,
-        depthWrite: false,
+        depthWrite: true,
         fog: true,
         uniforms: {
+          ...runtime.swells.uniforms,
           // ShaderMaterial does not merge UniformsLib.fog automatically. The
           // renderer overwrites these placeholders from the active scene fog.
           fogColor: { value: new Color() },
           fogNear: { value: 1 },
           fogFar: { value: 1_000 },
           fogDensity: { value: 0.00025 },
+          uRefract: { value: 0 },
+          uScene: { value: new FramebufferTexture(1, 1) },
+          uSize: { value: new Vector2() },
+          uCoast: { value: chart },
+          uRain: { value: 0 },
+          uCover: { value: 0 },
+          uFlash: { value: 0 },
           uTime: { value: 0 },
+          uHalfSize: { value: OCEAN_SIZE / 2 },
           uWaveScale: { value: runtime.waveScale },
           uWaveDirections: { value: shaderWaveDirections },
           uWaveAmplitudes: { value: shaderWaveAmplitudes },
@@ -62,23 +96,29 @@ export function Ocean({ runtime }: OceanProps) {
           uWaveSpeeds: { value: shaderWaveSpeeds },
           uWavePhases: { value: shaderWavePhases },
           uWaveCrestSharpness: { value: shaderWaveCrestSharpness },
+          uWhale: { value: runtime.whaleProfile },
+          uDolphin: { value: runtime.dolphins },
           uPlayerPosition: { value: new Vector3() },
-          uSunDirection: {
-            value: SUN_DIRECTION.clone(),
-          },
-          uSunColor: { value: new Color('#ffd7a0').multiplyScalar(1.8) },
+          uSunDirection: { value: runtime.light.direction },
+          uDay: { value: 0 },
+          uNight: { value: 0 },
           uDeepColor: { value: new Color('#021724') },
           uSurfaceColor: { value: new Color('#087f8f') },
-          uHorizonColor: { value: new Color('#b7d9dd') },
-          uZenithColor: { value: new Color('#276e9d') },
         },
       }),
-    [runtime],
+    [runtime, chart],
   );
 
-  useEffect(() => () => material.dispose(), [material]);
+  useEffect(
+    () => () => {
+      material.dispose();
+      material.uniforms.uScene.value.dispose();
+      chart.dispose();
+    },
+    [material, chart],
+  );
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const mesh = meshRef.current;
     if (!mesh) {
       return;
@@ -86,9 +126,18 @@ export function Ocean({ runtime }: OceanProps) {
 
     // The geometry follows the swimmer, while the shader samples its final
     // world position. This creates an effectively endless, non-sliding ocean.
-    mesh.position.x = runtime.playerPosition.x;
-    mesh.position.z = runtime.playerPosition.z;
+    const focus =
+      camera.position.distanceToSquared(runtime.playerPosition) > 20 ** 2
+        ? camera.position
+        : runtime.playerPosition;
+    mesh.position.x = focus.x;
+    mesh.position.z = focus.z;
+    material.uniforms.uRain.value = runtime.weather.rain;
+    material.uniforms.uCover.value = runtime.weather.cover;
+    material.uniforms.uFlash.value = runtime.weather.flash;
     material.uniforms.uTime.value = runtime.time;
+    material.uniforms.uDay.value = runtime.light.day;
+    material.uniforms.uNight.value = runtime.light.night;
     material.uniforms.uWaveScale.value = runtime.waveScale;
     material.uniforms.uPlayerPosition.value.copy(runtime.playerPosition);
   }, -40);
@@ -99,6 +148,30 @@ export function Ocean({ runtime }: OceanProps) {
       rotation-x={-Math.PI / 2}
       frustumCulled={false}
       renderOrder={10}
+      onBeforeRender={(gl, _scene, camera) => {
+        const u = material.uniforms;
+        const active =
+          !runtime.underwater &&
+          camera.position.z < -36 &&
+          camera.position.z > -155 &&
+          Math.abs(camera.position.x) < 105;
+        u.uRefract.value = Number(active);
+        if (!active) return;
+        const size = gl.getDrawingBufferSize(u.uSize.value);
+        const type = gl.getRenderTarget()?.texture.type ?? UnsignedByteType;
+        if (
+          u.uScene.value.type !== type ||
+          u.uScene.value.image.width !== size.x ||
+          u.uScene.value.image.height !== size.y
+        ) {
+          u.uScene.value.dispose();
+          const texture = new FramebufferTexture(size.x, size.y);
+          texture.type = type;
+          texture.minFilter = texture.magFilter = LinearFilter;
+          u.uScene.value = texture;
+        }
+        gl.copyFramebufferToTexture(u.uScene.value);
+      }}
     >
       <planeGeometry
         args={[OCEAN_SIZE, OCEAN_SIZE, OCEAN_SEGMENTS, OCEAN_SEGMENTS]}

@@ -33,6 +33,7 @@ const wakeFragmentShader = /* glsl */ `
 
   uniform float uTime;
   uniform float uIntensity;
+  uniform float uNight;
   uniform vec3 uFoamColor;
 
   varying vec2 vUv;
@@ -76,14 +77,15 @@ const wakeFragmentShader = /* glsl */ `
       (1.0 - smoothstep(0.1, 1.1, bodyDistance));
 
     float tailFade = 1.0 - smoothstep(0.08, 1.0, along);
-    float foam = contactRing * (0.055 + uIntensity * 0.26);
+    float foam = contactRing * (0.17 + uIntensity * 0.26);
     foam += churn * uIntensity * 0.24;
     foam += wakeArms * tailFade * uIntensity * 0.52;
 
-    float alpha = clamp(foam, 0.0, 0.48);
+    float plankton = smoothstep(.7,.93,valueNoise(vUv*96. - uTime)) * tailFade * uIntensity;
+    float alpha = clamp(foam*(1.+uNight) + uNight*plankton*.72, 0.0, .88);
     if (alpha < 0.012) discard;
 
-    gl_FragColor = vec4(uFoamColor, alpha);
+    gl_FragColor = vec4(mix(uFoamColor,vec3(.003,1.85,3.8),uNight), alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -112,6 +114,7 @@ export function SwimmerWake({ runtime }: SwimmerWakeProps) {
         uniforms: {
           uTime: { value: 0 },
           uIntensity: { value: 0 },
+          uNight: { value: 0 },
           uFoamColor: { value: new Color('#c5dcdd') },
         },
       }),
@@ -123,6 +126,11 @@ export function SwimmerWake({ runtime }: SwimmerWakeProps) {
   useFrame((_, rawDelta) => {
     const group = groupRef.current;
     if (!group) return;
+    group.visible =
+      runtime.depth < 0.32 &&
+      runtime.landing.upright < 0.5 &&
+      !runtime.landing.flight;
+    if (!group.visible) return;
 
     const delta = Math.min(rawDelta, 1 / 20);
     const surface = sampleOcean(
@@ -131,6 +139,7 @@ export function SwimmerWake({ runtime }: SwimmerWakeProps) {
       runtime.time,
       runtime.waveScale,
       scratch.sample,
+      runtime.swells,
     );
 
     group.position.set(
@@ -153,6 +162,7 @@ export function SwimmerWake({ runtime }: SwimmerWakeProps) {
       delta,
     );
     material.uniforms.uTime.value = runtime.time;
+    material.uniforms.uNight.value = runtime.light.night;
     material.uniforms.uIntensity.value = intensity.current;
   }, -44);
 

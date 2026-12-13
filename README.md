@@ -2,7 +2,56 @@
 
 A desktop WebGL ocean-swimming study built with React, React Three Fiber, Blender, and a custom analytic water shader. The CPU swimmer controller and GPU ocean displacement share the same directional swell spectrum and clock.
 
-The current realism pass includes a Blender-authored articulated swimmer, blended float/crawl animation, surface wake, procedural clouds, crest foam, local underwater transmission, and a wave-aware chase camera.
+Swell opens at sunset. Watch the dolphins leap, then wait about seven seconds for the humpback to breach. The wave-aware camera follows the swimmer through the surface and over the reef. The swimmer blends float, crawl and dolphin kick animations.
+
+## Island crossing
+
+[Sun Cave](./previews/sun-cave.jpg) · [Coral Gate](./previews/coral-gate.jpg) · [Storm](./previews/storm.jpg)
+
+Swim straight ahead with W to reach the cave between the islands. Hold Shift to speed up. Press I for a shortcut to Coral Gate, about halfway to the cave. Try Day and Clear for the brightest turquoise water. Keep going as the water gets shallower. The swimmer will stand up, wade through the surf and walk onto the sand.
+
+- **Coral Gate** has a submerged rock arch. After pressing I, dive straight down with C to 7 m, release C, then swim forward with W. If you meet the arch while rising, swim out from under it first.
+- **Sun Cave** has two rock spans with daylight entering through the gap. Stay on the surface and swim straight through to the other side. The current view's location appears at the bottom right with the mouse released.
+- **Pearl Lagoon** is a shallow, sheltered bay. Swim toward the palms to see white sand and breaking waves, then look back through the cave. Press R to return to open water.
+
+## From the beach to North lookout
+
+[Looking back down the trail](./previews/palm-trail.jpg) · [Diving at sunset](./previews/lookout-dive.jpg)
+
+Press **B** to start in Pearl Lagoon facing the beach. Hold **W** to reach the sand. The waterfall to your left feeds a small pool at Spring Falls. Turn around to see the last wave wash over your tracks.
+
+For the dive, go straight up the worn path between the palms to **North lookout**. The ground flattens out and a prompt appears at the lip of the cliff. Press **Space** once to dive out over the ocean. The swimmer enters the water and glides down for a moment. Hold Space to come back up. Only the marked ledge above deep water launches a dive.
+
+## Cameras and photography
+
+[Sea turtle among the sardines](./previews/turtle.jpg) · [Dolphins captured in photo mode](./previews/dolphins.png)
+
+Press **V** to cycle views, or use the camera buttons and number keys.
+
+| Key | Camera | Controls |
+| --- | --- | --- |
+| 1 | Follow | Orbit the swimmer with the mouse. |
+| 2 | First person | Look around at eye level while swimming or walking. |
+| 3 | Free | Fly with WASD or the arrow keys. Space climbs, C descends and Shift speeds up the camera. |
+| 4 | Wildlife | Orbit the animal with the mouse. N cycles through the humpback, dolphin, green sea turtle and manta ray. |
+
+Press **P** to open photo mode in any view. The scene keeps moving. Click the scene to aim and press Escape to release the mouse. Adjust the field of view and exposure. Increase lens blur and use focus distance to choose what stays sharp. Try 5.5 m for a dolphin or 13 m for the humpback. Press **Enter** or **Save photo** to download a PNG at the canvas resolution with all controls hidden. P returns to the game.
+
+## Wildlife
+
+Try a steady swim after the opening jumps. A dolphin can swim beside you for part of the trip. The adult humpback and calf stay offshore, turtles rise for air, reef fish seek cover and a gull dives to catch fish.
+
+## Open water
+
+The two clips below show the original wildlife encounters before the island scenery was added. The same encounters are playable in the new setting.
+
+[Watch the dive with sound](./swell-dive.mp4). This 12-second preview follows a scripted camera path through the game at 20 simulation frames per second. To try the dive yourself, press R and immediately hold C until you're 5–6 m down. Release C and look straight ahead as the humpback passes through the sardines. Then swim forward with W for about four seconds. Release W and hold C to descend between the cliffs. Look up for manta rays and shafts of sunlight.
+
+[Watch the dolphins and humpback in motion](./swell-breach.mp4). This replay was captured from the game at 24 simulation frames per second with the HUD hidden. Press H and then R to replay the encounter in the game. Stay at the surface for about ten seconds to feel the swell from the whale's landing.
+
+The animals throw spray from individual points along their bodies. Each leap and landing also sends a wave across the water. The swimmer, camera, buoys and ocean shader share the wave profile in `src/game/ocean/impactWaves.ts`. Adjust the `breach` settings there to tune the humpback's landing independently of the background waves.
+
+The sky, sea and wildlife share one lighting cycle. Wave crests catch the sun and the surface reflects islands and breaching animals. Beneath the waves, the humpback casts a moving shadow across the reef. The offshore seabed repeats every 48 m. A school of 2,400 sardines circles above the canyon and parts around the swimmer and whale.
 
 ## Run locally
 
@@ -16,11 +65,19 @@ Then open `http://127.0.0.1:5173`.
 ## Controls
 
 - Click the ocean to capture the mouse.
-- WASD swims relative to the camera.
+- Use WASD or the arrow keys to swim and walk relative to the camera. Up and down move forward and back. Left and right move sideways. Combine directions to move diagonally.
 - Mouse controls the chase camera.
-- Shift increases swim speed.
+- Shift increases swimming and walking speed.
+- Hold C to dive up to 16 m at the starting point or 28 m inside the canyon. Release to hold your depth. You rise automatically over shallow reef crests.
+- Hold Space to rise. You can stay underwater indefinitely.
+- Click the ocean, press a swim key or use the Sound button to start audio. M toggles sound. Headphones make it easier to follow the whale and dolphins.
+- T steps through Day, Sunset, Night and Cycle. Cycle completes a full day in three minutes of simulation time. Try swimming at night to see the glowing plankton.
+- Y steps through Auto, Clear, Shower and Storm. Auto brings a rain front across the islands and clears again over a 155-second cycle. Wind strengthens the open-water swell and the lagoon shelters the swimmer. Reduced motion suppresses lightning flashes.
+- I starts the swimmer at the island approach, facing the cave.
+- B starts in Pearl Lagoon near the waterfall and the trail to North lookout.
+- H hides or restores the interface.
 - Escape releases the mouse.
-- R resets the swimmer and camera.
+- R resets the swimmer and camera and restarts the dolphin and whale encounters.
 
 ## Checks
 
@@ -35,7 +92,7 @@ The underlying static Vite build is available through `npm run build:web`.
 
 ## Assets
 
-The swimmer is generated reproducibly from Blender primitives and an armature. Its editable source is `assets/source/swimmer.blend`; the web runtime loads `public/models/swimmer.glb` and retains an in-code fallback if loading fails.
+The swimmer is generated reproducibly from Blender primitives and an armature. Its editable source is `assets/source/swimmer.blend`. The web runtime loads `public/models/swimmer.glb` and retains an in-code fallback if loading fails. The skinned limb geometry and land poses are fitted to the loaded skeleton in `suit.ts` and `gait.ts`.
 
 Regenerate both files on macOS with Blender 5.2 LTS installed:
 
@@ -45,4 +102,6 @@ npm run asset:swimmer
 
 The generator lives in `scripts/generate_swimmer.py`. Future editable Blender sources belong in `assets/source/`; exported runtime models belong in `public/models/` as binary glTF (`.glb`). Blender MCP is not required.
 
-See [spec.md](./spec.md) for product scope, architecture, and acceptance criteria.
+The mammals and turtles use Blender-rigged models. The schools of offshore fish use two levels of detail. See [wildlife models and audio sources](./assets/WILDLIFE.md). The terrain, camera and swim controller share the offshore seabed in `terrain.ts` and the island height map and arch profiles in `coast.ts`. The coast, plants and cave are generated locally from geometry in `Islands.tsx`.
+
+See [spec.md](./spec.md) for the original first playable scope and architecture.

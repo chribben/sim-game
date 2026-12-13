@@ -266,14 +266,16 @@ def build_character(armature) -> None:
     wetsuit_panel = make_material("Wetsuit slate", (0.035, 0.12, 0.15, 1.0), 0.42)
     accent = make_material("Signal coral", (0.88, 0.19, 0.08, 1.0), 0.38)
     skin = make_material("Skin", (0.57, 0.24, 0.14, 1.0), 0.58)
-    cap = make_material("Swim cap", (0.82, 0.88, 0.84, 1.0), 0.28)
+    cap = make_material("Swim cap", (1.0, 0.205, 0.025, 1.0), 0.28)
     goggles = make_material("Goggles", (0.005, 0.025, 0.035, 1.0), 0.2, 0.14)
 
     torso_mesh(armature, wetsuit)
     ellipsoid("Pelvis", (0.0, 0.0, -0.015), (0.29, 0.18, 0.19), wetsuit, armature, "Hips")
     ellipsoid("Back panel", (0.0, -0.194, 0.31), (0.205, 0.026, 0.255), wetsuit_panel, armature, "Spine", 18, 10)
-    ellipsoid("Safety stripe", (0.0, -0.226, 0.39), (0.155, 0.018, 0.075), accent, armature, "Chest", 18, 8)
+    ellipsoid("Safety stripe", (0.0, -0.226, 0.39), (0.176, 0.018, 0.027), accent, armature, "Chest", 18, 8)
 
+    for side in (-1, 1):
+        ellipsoid("Piping", (side * .19, -.19, .32), (.014, .022, .195), accent, armature, "Spine")
     ellipsoid("Neck", (0.0, 0.0, 0.605), (0.105, 0.105, 0.10), skin, armature, "Neck", 18, 10)
     ellipsoid("Head", (0.0, 0.025, 0.75), (0.155, 0.16, 0.19), skin, armature, "Head")
     ellipsoid("Cap", (0.0, -0.026, 0.777), (0.164, 0.147, 0.174), cap, armature, "Head")
@@ -385,45 +387,66 @@ def key_pose(armature, frame: int) -> None:
         bone.keyframe_insert("rotation_quaternion", frame=frame, group=bone.name)
 
 
+# Upper arm and forearm directions in swimmer space (out, down, forward).
+# In the pull the forearm drops beneath the elbow. On the way forward
+# the elbow breaks the surface first and the hand trails close to the water.
 CRAWL_ARM_POSES = (
-    ((0.02, 0.04, 1.0), (0.01, 0.03, 1.0)),
-    ((0.11, 0.30, 0.95), (0.02, 0.74, 0.67)),
-    ((0.27, 0.76, 0.43), (-0.04, 0.86, -0.50)),
-    ((0.10, 0.42, -0.90), (0.01, 0.15, -0.99)),
-    ((0.18, -0.24, -0.95), (-0.40, -0.64, 0.65)),
-    ((0.72, -0.61, 0.32), (-0.30, -0.34, 0.89)),
-    ((0.38, -0.33, 0.86), (-0.11, -0.13, 0.99)),
-    ((0.10, -0.08, 0.99), (-0.02, 0.0, 1.0)),
+    ((0.00, 0.01, 1.00), (0.00, 0.12, 0.99)),  # reach
+    ((0.06, 0.01, 1.00), (0.04, 0.22, 0.98)),
+    ((0.18, 0.09, 0.98), (-0.08, 0.57, 0.82)),  # catch
+    ((0.36, 0.33, 0.87), (-0.31, 0.94, 0.12)),
+    ((0.52, 0.75, 0.42), (-0.54, 0.72, -0.44)),
+    ((0.47, 0.84, -0.28), (-0.53, 0.37, -0.76)),
+    ((0.27, 0.54, -0.79), (-0.27, 0.14, -0.95)),  # push
+    ((0.11, 0.14, -0.98), (-0.04, 0.08, -1.00)),
+    ((0.16, -0.38, -0.91), (0.10, 0.47, -0.88)),  # exit
+    ((0.43, -0.71, -0.56), (0.13, 0.87, -0.47)),
+    ((0.72, -0.69, -0.01), (-0.04, 0.98, 0.16)),  # high elbow
+    ((0.66, -0.47, 0.58), (-0.20, 0.74, 0.64)),
+    ((0.45, -0.20, 0.87), (-0.22, 0.53, 0.82)),
+    ((0.20, 0.02, 0.98), (-0.13, 0.37, 0.92)),  # hand entry
+    ((0.07, 0.13, 0.99), (-0.06, 0.29, 0.96)),
+    ((0.01, 0.08, 1.00), (-0.01, 0.18, 0.98)),
 )
 
 
-def arm_pose_at(phase_index: int, side: float):
-    upper, forearm = CRAWL_ARM_POSES[phase_index % len(CRAWL_ARM_POSES)]
-    return (
-        (upper[0] * side, upper[1], upper[2]),
-        (forearm[0] * side, forearm[1], forearm[2]),
-    )
+def arm_pose_at(phase: float, side: float):
+    # Interpolate directions around the loop before solving the bone rotations.
+    # This keeps the wrist path smooth even as the arm passes vertical.
+    n = len(CRAWL_ARM_POSES)
+    index = math.floor(phase * n)
+    t = phase * n - index
+
+    def segment(j):
+        a, b, c, d = (Vector(CRAWL_ARM_POSES[(index + k) % n][j]) for k in (-1, 0, 1, 2))
+        v = b + 0.5 * t * ((c - a) + t * ((2*a - 5*b + 4*c - d) + t * (3*(b-c) + d-a)))
+        return (side * v.x, v.y, v.z)
+
+    return segment(0), segment(1)
 
 
 def create_crawl_action(armature):
     action = bpy.data.actions.new("Crawl")
     armature.animation_data_create()
     armature.animation_data.action = action
-    frames = tuple(range(1, 50, 6))
-    for index, frame in enumerate(frames):
+    previous = {}
+    frames = 2 * FPS
+    for index in range(frames + 1):
+        phase = index / frames
         clear_pose(armature)
-        roll = math.sin(index / 8.0 * math.tau) * math.radians(10.0)
+        # Raise the recovering shoulder, lengthening the opposite reach.
+        roll = -math.sin((phase + .055) * math.tau) * math.radians(18)
         armature.pose.bones["Spine"].rotation_quaternion = Matrix.Rotation(roll, 4, "Y").to_quaternion()
         armature.pose.bones["Chest"].rotation_quaternion = Matrix.Rotation(roll * 0.45, 4, "Y").to_quaternion()
         bpy.context.view_layer.update()
 
-        for suffix, side, offset in (("L", -1.0, 0), ("R", 1.0, 4)):
-            upper, forearm = arm_pose_at(index + offset, side)
+        for suffix, side, offset in (("L", -1.0, 0), ("R", 1.0, .5)):
+            upper, forearm = arm_pose_at(phase + offset, side)
             point_bone(armature, f"UpperArm.{suffix}", upper)
             point_bone(armature, f"Forearm.{suffix}", forearm)
             point_bone(armature, f"Hand.{suffix}", forearm)
 
-            kick_phase = index / 8.0 * math.tau + (0.0 if side < 0 else math.pi)
+            kick_phase = (phase + offset) * math.tau
             thigh_y = 0.15 * math.sin(kick_phase)
             shin_y = 0.19 * math.sin(kick_phase - 0.72)
             knee_bend = max(0.0, math.sin(kick_phase - 0.35))
@@ -435,13 +458,43 @@ def create_crawl_action(armature):
             )
             point_bone(armature, f"Foot.{suffix}", (0.0, -0.06 + shin_y, -0.99))
 
-        # Turn the face clear of the water during the left-arm recovery.
-        breath = math.radians(31.0) * max(0.0, math.sin((index - 4.0) / 4.0 * math.pi))
+        breath = math.radians(35) * max(0.0, math.sin((phase - .445) * math.tau)) ** 2
         armature.pose.bones["Head"].rotation_quaternion = Matrix.Rotation(breath, 4, "Y").to_quaternion()
-        key_pose(armature, frame)
+        # Equivalent quaternion signs can cause a full spin when Blender
+        # interpolates each component between keyframes. Stay on one branch.
+        for bone in armature.pose.bones:
+            rotation = bone.rotation_quaternion
+            if bone.name in previous and rotation.dot(previous[bone.name]) < 0:
+                rotation.negate()
+            previous[bone.name] = rotation.copy()
+        key_pose(armature, index)
 
+    action.frame_start = 0
+    action.frame_end = frames
+    action.use_cyclic = True
+    return action
+
+
+def create_dive_action(armature):
+    action = bpy.data.actions.new("Dive")
+    armature.animation_data.action = action
+    for i in range(17):
+        clear_pose(armature)
+        phase = i * math.tau / 16
+        # A dolphin kick travels down the body with increasing amplitude.
+        for name, amplitude, lag in (("Hips", 7, 0), ("Spine", -5, .4), ("Chest", -4, .7)):
+            angle = math.radians(amplitude) * math.sin(phase - lag)
+            armature.pose.bones[name].rotation_quaternion = Matrix.Rotation(angle, 4, "X").to_quaternion()
+        armature.pose.bones["Neck"].rotation_quaternion = Matrix.Rotation(.19, 4, "X").to_quaternion()
+        bpy.context.view_layer.update()
+        for suffix, side in (("L", -1.0), ("R", 1.0)):
+            point_bone(armature, f"UpperArm.{suffix}", (-.48 * side, -.05, .88))
+            point_bone(armature, f"Forearm.{suffix}", (-.42 * side, -.03, .91))
+            point_bone(armature, f"Thigh.{suffix}", (-.1 * side, .27 * math.sin(phase - .65), -1))
+            point_bone(armature, f"Shin.{suffix}", (-.08 * side, .47 * math.sin(phase - 1.55) - .22, -1))
+        key_pose(armature, 1 + i * 2)
     action.frame_start = 1
-    action.frame_end = 49
+    action.frame_end = 33
     action.use_cyclic = True
     return action
 
@@ -491,11 +544,13 @@ def main() -> None:
     build_character(armature)
     crawl = create_crawl_action(armature)
     float_action = create_float_action(armature)
-    configure_animation_export(armature, (crawl, float_action))
+    dive = create_dive_action(armature)
+    configure_animation_export(armature, (crawl, float_action, dive))
     clear_pose(armature)
 
-    bpy.context.scene["asset_description"] = "Procedural 1.86m open-water swimmer with crawl and float cycles"
+    bpy.context.scene["asset_description"] = "Procedural 1.86m open-water swimmer with crawl, dive and float cycles"
     bpy.context.scene["generator"] = "scripts/generate_swimmer.py"
+    bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE_PATH))
     bpy.ops.export_scene.gltf(
         filepath=str(EXPORT_PATH),

@@ -6,7 +6,8 @@ export default defineConfig({
   expect: {
     timeout: 5_000,
   },
-  fullyParallel: true,
+  // Chromium shares one software WebGL adapter across the scene tests.
+  workers: 1,
   reporter: 'line',
   use: {
     ...devices['Desktop Chrome'],
