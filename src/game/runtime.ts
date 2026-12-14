@@ -1,5 +1,6 @@
 import { Vector3, Vector4 } from 'three';
 
+import type { LandObstacles } from './environment/obstacles';
 import { createLanding } from './player/landing';
 import { createWeather } from './environment/weather';
 import { createLight } from './environment/light';
@@ -7,6 +8,7 @@ import { ImpactWaves } from './ocean/impactWaves';
 import { DEFAULT_WAVE_HEIGHT } from './ocean/waves';
 
 export interface GameRuntime {
+  obstacles?: LandObstacles;
   landing: ReturnType<typeof createLanding>;
   turtles: Vector3[];
   manta: Vector3;

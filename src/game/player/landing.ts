@@ -1,5 +1,6 @@
 import { MathUtils, Vector3 } from 'three';
 import { inArch, shore } from '../environment/coast';
+import type { LandObstacles } from '../environment/obstacles';
 import { bottom } from '../environment/terrain';
 
 export const beachStart = -92;
@@ -28,12 +29,14 @@ export function canStep(
   nx: number,
   nz: number,
   depth: number,
+  obstacles?: LandObstacles,
 ) {
   const floor = shore(nx, nz);
   const ground = shore(x, z);
   if (inArch(nx, Math.max(floor + 0.76, -depth), nz, 0.95)) return false;
   if (depth > 0 && floor > -depth - 0.9) return false;
   if (Math.max(ground, floor) < -1.35) return true;
+  if (floor >= 0 && obstacles?.blocks(x, z, nx, nz, floor)) return false;
   // Check the terrain gradient over a footstep, even on a very short frame.
   const d = Math.hypot(nx - x, nz - z);
   if (d < 1e-6) return true;

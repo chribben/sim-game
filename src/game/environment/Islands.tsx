@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import {
   BufferGeometry,
   Color,
@@ -9,6 +9,7 @@ import {
 } from 'three';
 import type { GameRuntime } from '../runtime';
 import { arches, coast, heights, shore, span } from './coast';
+import { LandObstacles } from './obstacles';
 import { Loft } from './geometry';
 import { waterLight } from './underwaterLight';
 import { skyPalette } from './light';
@@ -48,7 +49,8 @@ function ground() {
   return { geometry: geo, exposed: indices.length };
 }
 
-function plantsAndRocks() {
+export function plantsAndRocks() {
+  const obstacles = new LandObstacles();
   let seed = 38127;
   function rand() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -115,12 +117,20 @@ function plantsAndRocks() {
   function palm(x: number, y: number, z: number, h: number) {
     const lean = rand() * tau,
       curve = 0.16 + rand() * 0.22;
+    // Sample the leaning trunk from ankle to head height.
+    for (const height of [0.1, 0.8, 1.5]) {
+      const bend = trunkBend((height + 0.5) / (h + 0.5));
+      obstacles.add(x + cos(lean) * bend, y, z + sin(lean) * bend, 0.22, h);
+    }
+    function trunkBend(u: number) {
+      return curve * h * (u + 0.19 * sin(PI * u));
+    }
     const trunk = new Color('#785136');
     const tipX = x + cos(lean) * curve * h,
       tipZ = z + sin(lean) * curve * h;
     trees.rings(23, 7, (u, a) => {
       const r = (0.145 + 0.11 * (1 - u) ** 3) * (0.98 + 0.07 * cos(69 * u));
-      const bend = curve * h * (u + 0.19 * sin(PI * u));
+      const bend = trunkBend(u);
       return [
         [
           x + cos(lean) * bend + r * cos(a),
@@ -172,9 +182,14 @@ function plantsAndRocks() {
       const size = 0.47 + rand() * 1.2;
       if (y < 5.8 && slope < 0.49 && rand() < 0.114)
         palm(x, y, z, 3.8 + rand() * 5);
-      else bush(x, y, z, size);
+      else {
+        // Leaves can brush the player, but the dense centre is solid.
+        obstacles.add(x, y, z, size * 0.76, size * 1.3);
+        bush(x, y, z, size);
+      }
     } else if (slope > 0.48 && rand() < 0.34) {
       const r = 0.34 + rand() * 0.91;
+      if (y >= 0) obstacles.add(x, y - r * 0.83, z, r * 0.9, r * 1.87);
       stone.rings(5, 8, (u, a) => {
         const radius = r * sin(u * PI) * (0.78 + 0.36 * rand());
         return [
@@ -195,7 +210,7 @@ function plantsAndRocks() {
       );
     }
   }
-  return { stone: stone.geometry(), trees: trees.geometry() };
+  return { obstacles, stone: stone.geometry(), trees: trees.geometry() };
 }
 
 const vertex = /* glsl */ `
@@ -335,7 +350,7 @@ const fragment = /* glsl */ `
 export function Islands({ runtime }: { runtime: GameRuntime }) {
   const group = useRef<Group>(null);
   const meshes = useMemo(() => {
-    const { stone, trees } = plantsAndRocks();
+    const { obstacles, stone, trees } = plantsAndRocks();
     const shared = {
       person: { value: runtime.playerPosition },
       bearing: { value: 0 },
@@ -359,8 +374,14 @@ export function Islands({ runtime }: { runtime: GameRuntime }) {
         rock: { value: Number(i === 1) },
       },
     }));
-    return { parts, shared, terrain, trees };
+    return { obstacles, parts, shared, terrain, trees };
   }, [runtime]);
+  useLayoutEffect(() => {
+    runtime.obstacles = meshes.obstacles;
+    return () => {
+      delete runtime.obstacles;
+    };
+  }, [runtime, meshes]);
   useFrame(({ camera }) => {
     const u = meshes.shared;
     u.bearing.value = runtime.playerYaw;

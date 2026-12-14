@@ -18,6 +18,7 @@ import { animalMaterial } from './animalMaterial';
 import {
   breachClock,
   breachPose,
+  dolphinEscortWeight,
   faceTravel,
   track,
   type Species,
@@ -157,6 +158,7 @@ function Animal({
       const dx = -sin(scratch.heading),
         dz = -cos(scratch.heading);
       const player = runtime.playerPosition;
+      const escort = scratch.escort * dolphinEscortWeight(player.z);
       const path = (p: Vector3, offset: number) => {
         const sec = t + offset;
         const lead =
@@ -176,7 +178,7 @@ function Animal({
           player.y + 0.42 * sin(sec * 1.44),
           smoothstep(runtime.depth, 0.4, 2),
         );
-        p.lerp(scratch.aim.set(x, y, z), scratch.escort);
+        p.lerp(scratch.aim.set(x, y, z), escort);
       };
       path(group.position, 0);
       path(previous, -0.045);

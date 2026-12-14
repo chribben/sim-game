@@ -1,5 +1,5 @@
 import { MathUtils, Vector3 } from 'three';
-import { shore } from './coast';
+import { approach, shore } from './coast';
 import { type OceanSample, sampleOcean } from '../ocean/waves';
 import type { GameRuntime } from '../runtime';
 
@@ -77,6 +77,12 @@ export function breachPose(t: number) {
 export type Species =
   'humpback-whale' | 'bottlenose-dolphin' | 'green-sea-turtle';
 
+// Fade the companion back into the pod before its side path can reach
+// the lagoon approach, even when swimming directly toward the islands.
+export function dolphinEscortWeight(playerZ: number) {
+  return smoothstep(playerZ, approach + 5, approach + 17);
+}
+
 export function track(
   species: Species,
   id: number,
@@ -134,7 +140,8 @@ export function track(
     const a = t * 0.55 - 0.59 - id * 0.36;
     const radius = 8.6 + id * 1.35;
     x = centre.x + radius * sin(a);
-    z = centre.z - radius * cos(a) * 0.77;
+    // Leave room for the northern arc of the entire three-dolphin pod.
+    z = Math.max(centre.z, approach + 10) - radius * cos(a) * 0.77;
     const interval = (2 * PI) / 0.55;
     const offset = t - 0.77 - id * 0.48;
     const dt = offset - interval * Math.round(offset / interval);

@@ -1,10 +1,16 @@
 import { createGameRuntime } from '../runtime';
 import { createOceanSample } from '../ocean/waves';
-import { passable, shelter } from './coast';
+import { approach, passable, shelter } from './coast';
 import { createWeather, updateWeather } from './weather';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { breachHeight, breachPose, faceTravel, track } from './cetacean';
+import {
+  breachHeight,
+  breachPose,
+  dolphinEscortWeight,
+  faceTravel,
+  track,
+} from './cetacean';
 import { createLight, updateLight } from './light';
 import { bottom, depthLimit, TILE } from './terrain';
 
@@ -133,5 +139,26 @@ describe('weather fronts', () => {
     expect(w.storm).toBeGreaterThan(0.9);
     for (let i = 100; i < 200; i++) updateWeather(w, 'Clear', 0.05, i * 0.05);
     expect(w.rain).toBeLessThan(0.01);
+  });
+});
+
+describe('dolphin habitat', () => {
+  it('keeps the pod offshore for an entire circuit when the swimmer enters the lagoon', () => {
+    const runtime = createGameRuntime();
+    const sample = createOceanSample();
+    const centre = new Vector3(0, 0, -92);
+    const position = new Vector3();
+    for (let id = 0; id < 3; id++) {
+      let jumped = false;
+      for (let t = 0; t < 12; t += 0.1) {
+        track('bottlenose-dolphin', id, t, centre, runtime, sample, position);
+        expect(position.z).toBeGreaterThan(approach);
+        if (position.y > 0) jumped = true;
+      }
+      expect(jumped).toBe(true);
+    }
+    expect(dolphinEscortWeight(centre.z)).toBe(0);
+    expect(dolphinEscortWeight(approach)).toBe(0);
+    expect(dolphinEscortWeight(0)).toBe(1);
   });
 });

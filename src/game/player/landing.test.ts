@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { shore } from '../environment/coast';
+import { plantsAndRocks } from '../environment/Islands';
 import { depthLimit } from '../environment/terrain';
 import { createGameRuntime } from '../runtime';
 import {
@@ -17,15 +18,31 @@ import { createCameraRig, specialCamera } from './camera';
 
 describe('the path out of Pearl lagoon', () => {
   it('permits a continuous walk from the water through the sand to the lookout', () => {
+    const { obstacles, stone, trees } = plantsAndRocks();
+    stone.dispose();
+    trees.dispose();
     const activities = new Set<string>(),
       places = new Set<string>();
     for (let n = 0; n < 310; n++) {
       const z = beachStart - 0.1 * n,
         ground = shore(0, z);
-      expect(canStep(0, z, 0, z - 0.1, 0)).toBe(true);
+      expect(canStep(0, z, 0, z - 0.1, 0, obstacles)).toBe(true);
       activities.add(activityAt(0, z, ground, false));
       places.add(placeName(0, z, ground));
     }
+    // Walking sideways off the trail should meet solid vegetation
+    // on terrain that would otherwise be walkable.
+    let blocked = false;
+    for (let z = -107; z > -121; z--) {
+      for (let x = 0; x < 4; x += 0.1) {
+        if (!canStep(x, z, x + 0.1, z, 0)) break;
+        if (!canStep(x, z, x + 0.1, z, 0, obstacles)) {
+          blocked = true;
+          break;
+        }
+      }
+    }
+    expect(blocked).toBe(true);
     expect([...activities]).toEqual(['Swimming', 'Wading', 'Walking']);
     expect([...places]).toEqual([
       'Pearl lagoon',

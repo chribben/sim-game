@@ -201,9 +201,10 @@ export function Swimmer({ runtime }: SwimmerProps) {
       vel.z = -4;
       runtime.playerYaw = 0;
     } else {
-      if (canStep(pos.x, pos.z, nx, pos.z, runtime.depth)) pos.x = nx;
+      const { depth, obstacles } = runtime;
+      if (canStep(pos.x, pos.z, nx, pos.z, depth, obstacles)) pos.x = nx;
       else vel.x = 0;
-      if (canStep(pos.x, pos.z, pos.x, nz, runtime.depth)) pos.z = nz;
+      if (canStep(pos.x, pos.z, pos.x, nz, depth, obstacles)) pos.z = nz;
       else vel.z = 0;
     }
     land.ground = shore(pos.x, pos.z);
