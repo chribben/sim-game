@@ -1,8 +1,16 @@
 # Swell
 
-A desktop WebGL ocean-swimming study built with React, React Three Fiber, Blender, and a custom analytic water shader. The CPU swimmer controller and GPU ocean displacement share the same directional swell spectrum and clock.
+A WebGL 2 ocean-swimming study built with React, React Three Fiber, Blender, and a custom analytic water shader. The CPU swimmer controller and GPU ocean displacement share the same directional swell spectrum and clock.
 
 Swell opens at sunset. Watch the dolphins leap, then wait about seven seconds for the humpback to breach. The wave-aware camera follows the swimmer through the surface and over the reef. The swimmer blends float, crawl and dolphin kick animations.
+
+## Playing on a phone or tablet
+
+Turn the device sideways for the widest view. Portrait works too. Drag the left stick to swim or walk and swipe the ocean to look around. Hold Sprint to speed up. Hold Dive to descend, release to stay at depth and hold Rise to surface. At North lookout, tap Jump to dive from the ledge.
+
+Open Menu for waves, lighting, weather, cameras, audio and travel. Choose Photo to frame a shot, then use Settings to adjust the lens. In Wildlife view, swipe to orbit and tap Next animal to switch subjects.
+
+Touch devices start on Auto at Medium quality. The game adjusts resolution, water detail, rain, plankton and shoal size as frame rate changes. Select Low, Medium or High under Graphics to lock the preset. Low also skips nearshore refraction.
 
 ## Island crossing
 
@@ -62,7 +70,7 @@ npm run dev
 
 Then open `http://127.0.0.1:5173`.
 
-## Controls
+## Desktop controls
 
 - Click the ocean to capture the mouse.
 - Use WASD or the arrow keys to swim and walk relative to the camera. Up and down move forward and back. Left and right move sideways. Combine directions to move diagonally.

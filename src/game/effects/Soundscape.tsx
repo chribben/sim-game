@@ -295,6 +295,15 @@ export function OceanAudio({ runtime }: { runtime: GameRuntime }) {
         useGameStore.setState({ sound: 'on' });
       else change();
     }
+    // Touch activation can arrive on release, including on the HUD stick.
+    function release(e: PointerEvent) {
+      if (
+        e.pointerType === 'touch' &&
+        e.target instanceof Element &&
+        (e.target === canvas || e.target.closest('.touch-controls'))
+      )
+        start();
+    }
     function key(e: KeyboardEvent) {
       if (
         e.repeat ||
@@ -318,11 +327,13 @@ export function OceanAudio({ runtime }: { runtime: GameRuntime }) {
     change();
     canvas.addEventListener('pointerdown', start);
     window.addEventListener('keydown', key);
+    window.addEventListener('pointerup', release);
     document.addEventListener('visibilitychange', change);
     return () => {
       unsubscribe();
       canvas.removeEventListener('pointerdown', start);
       window.removeEventListener('keydown', key);
+      window.removeEventListener('pointerup', release);
       document.removeEventListener('visibilitychange', change);
       void audio.current?.ctx.close();
       audio.current = null;

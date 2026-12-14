@@ -1,3 +1,4 @@
+import { usePreset } from '../quality';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import {
@@ -124,6 +125,7 @@ const vertex = /* glsl */ `
   }`;
 
 export function BaitBall({ runtime }: { runtime: GameRuntime }) {
+  const { fish } = usePreset();
   const mesh = useRef<InstancedMesh>(null);
   const geometry = useMemo(silverFish, []);
   const uniforms = useMemo(
@@ -153,7 +155,7 @@ export function BaitBall({ runtime }: { runtime: GameRuntime }) {
   return (
     <instancedMesh
       ref={mesh}
-      args={[geometry, undefined, 2400]}
+      args={[geometry, undefined, fish]}
       frustumCulled={false}
     >
       <shaderMaterial

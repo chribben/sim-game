@@ -1,3 +1,4 @@
+import { usePreset } from '../quality';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
@@ -36,9 +37,9 @@ interface OceanProps {
 // shader. This density keeps even the maximum sea state smooth while leaving
 // enough ocean beyond the haze to guarantee that the square edge stays hidden.
 const OCEAN_SIZE = 1_350;
-const OCEAN_SEGMENTS = 384;
 
 export function Ocean({ runtime }: OceanProps) {
+  const { segments, refraction } = usePreset();
   const meshRef = useRef<Mesh>(null);
 
   const chart = useMemo(() => {
@@ -151,6 +152,7 @@ export function Ocean({ runtime }: OceanProps) {
       onBeforeRender={(gl, _scene, camera) => {
         const u = material.uniforms;
         const active =
+          refraction &&
           !runtime.underwater &&
           camera.position.z < -36 &&
           camera.position.z > -155 &&
@@ -173,9 +175,7 @@ export function Ocean({ runtime }: OceanProps) {
         gl.copyFramebufferToTexture(u.uScene.value);
       }}
     >
-      <planeGeometry
-        args={[OCEAN_SIZE, OCEAN_SIZE, OCEAN_SEGMENTS, OCEAN_SEGMENTS]}
-      />
+      <planeGeometry args={[OCEAN_SIZE, OCEAN_SIZE, segments, segments]} />
       <primitive object={material} attach="material" />
     </mesh>
   );

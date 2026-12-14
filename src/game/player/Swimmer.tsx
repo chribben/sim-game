@@ -1,3 +1,4 @@
+import { touch } from '../input/touch';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { Group, MathUtils, Vector2, Vector3 } from 'three';
@@ -118,7 +119,7 @@ export function Swimmer({ runtime }: SwimmerProps) {
     const control = !guided;
     const pos = runtime.playerPosition,
       vel = runtime.playerVelocity;
-    const space = keys.has('Space') && control;
+    const space = (keys.has('Space') || touch.rise) && control;
     if (land.ready && space && !land.lastSpace && land.flight === 0) {
       land.launch.copy(pos);
       land.flight = 0.001;
@@ -127,8 +128,8 @@ export function Swimmer({ runtime }: SwimmerProps) {
     }
     land.lastSpace = space;
     normalizedMovement(
-      horizontalInput(keys),
-      forwardInput(keys),
+      horizontalInput(keys) + touch.x,
+      forwardInput(keys) + touch.forward,
       scratch.input,
     );
     if (!control || land.flight > 0) scratch.input.set(0, 0);
@@ -148,7 +149,8 @@ export function Swimmer({ runtime }: SwimmerProps) {
       .addScaledVector(scratch.cameraRight, scratch.input.x)
       .addScaledVector(scratch.cameraForward, scratch.input.y);
 
-    const sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const sprinting =
+      keys.has('ShiftLeft') || keys.has('ShiftRight') || touch.sprint;
     const walkSpeed =
       land.ground < 0 ? (sprinting ? 2.45 : 1.45) : sprinting ? 3.6 : 1.72;
     const maxSpeed = MathUtils.lerp(
@@ -229,7 +231,9 @@ export function Swimmer({ runtime }: SwimmerProps) {
     }
 
     const vertical =
-      control && !land.flight ? Number(space) - Number(keys.has('KeyC')) : 0;
+      control && !land.flight
+        ? Number(space) - Number(keys.has('KeyC') || touch.dive)
+        : 0;
     const sink = land.plunge * 6;
     land.plunge = Math.max(0, land.plunge - delta);
     const previousDepth = runtime.depth;

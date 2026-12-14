@@ -1,9 +1,36 @@
-import { Canvas } from '@react-three/fiber';
+import { useRef } from 'react';
+import { usePreset, useQuality, nextLevel, touchDevice } from './quality';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { ACESFilmicToneMapping, SRGBColorSpace } from 'three';
 
 import { GameScene } from './GameScene';
 
+function AdaptiveQuality() {
+  const sample = useRef({ elapsed: 0, frames: 0, fast: 0 });
+  useFrame((_, delta) => {
+    const { automatic, preference } = useQuality.getState();
+    const s = sample.current;
+    if (preference !== 'Auto' || document.hidden || delta > 1) {
+      s.elapsed = s.frames = s.fast = 0;
+      return;
+    }
+    s.elapsed += delta;
+    s.frames++;
+    if (s.elapsed < 4) return;
+    const fps = s.frames / s.elapsed;
+    s.elapsed = s.frames = 0;
+    // Require sustained headroom before increasing the render workload.
+    s.fast = fps > 52 ? s.fast + 1 : 0;
+    if (fps < 27 || s.fast >= 3) {
+      useQuality.setState({ automatic: nextLevel(automatic, fps) });
+      s.fast = 0;
+    }
+  });
+  return null;
+}
+
 export function GameCanvas() {
+  const { dpr } = usePreset();
   return (
     <Canvas
       className="game-canvas"
@@ -13,9 +40,9 @@ export function GameCanvas() {
         far: 1_500,
         position: [0, 4.2, 7.2],
       }}
-      dpr={[1, 1.5]}
+      dpr={touchDevice ? Math.min(window.devicePixelRatio, dpr) : [1, 1.5]}
       gl={{
-        antialias: true,
+        antialias: !touchDevice,
         alpha: false,
         powerPreference: 'high-performance',
         stencil: false,
@@ -26,10 +53,13 @@ export function GameCanvas() {
         gl.toneMappingExposure = 1.08;
         gl.domElement.setAttribute(
           'aria-label',
-          'Interactive ocean. Click to capture the mouse and swim.',
+          touchDevice
+            ? 'Interactive ocean. Drag to look around.'
+            : 'Interactive ocean. Click to capture the mouse and swim.',
         );
       }}
     >
+      {touchDevice && <AdaptiveQuality />}
       <GameScene />
     </Canvas>
   );

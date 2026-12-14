@@ -1,4 +1,6 @@
-import { useMemo, type CSSProperties } from 'react';
+import { TouchControls } from './TouchControls';
+import { levels, touchDevice, useQuality } from '../game/quality';
+import { useState, useMemo, type CSSProperties } from 'react';
 
 import { MAX_WAVE_HEIGHT, MIN_WAVE_HEIGHT } from '../game/ocean/waves';
 import { useShortcuts } from '../game/input/useKeyboard';
@@ -16,6 +18,9 @@ function seaStateLabel(height: number): string {
 
 export function Hud() {
   useShortcuts();
+  const [open, setOpen] = useState(false);
+  const preference = useQuality((s) => s.preference);
+  const automatic = useQuality((s) => s.automatic);
   const forecast = useGameStore((state) => state.forecast);
   const location = useGameStore((state) => state.location);
   const hidden = useGameStore((state) => state.hidden);
@@ -53,15 +58,41 @@ export function Hud() {
         : depth
           ? depth.toFixed(1) + ' m deep'
           : 'Surface';
+  const mobile = touchDevice && !pointerLocked;
   return (
-    <div className={pointerLocked ? 'hud hud--playing' : 'hud'}>
+    <div
+      className={
+        mobile ? 'hud mobile' : pointerLocked ? 'hud hud--playing' : 'hud'
+      }
+    >
       <header className="brand" aria-label="Swell ocean study">
         <span className="brand__eyebrow">Pacific Ocean</span>
         <h1>Swell</h1>
         <span className="brand__edition">{status}</span>
       </header>
 
-      <section className="sea-panel" aria-labelledby="sea-state-title">
+      {mobile && (
+        <>
+          <button
+            className="menu-toggle"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? 'Close ×' : 'Menu ☰'}
+          </button>
+          {!open && <TouchControls />}
+          {!open && (
+            <div className="touch-location">
+              {ready ? 'Jump to dive from the lookout' : location}
+            </div>
+          )}
+        </>
+      )}
+      <section
+        hidden={mobile && !open}
+        className="sea-panel"
+        aria-labelledby="sea-state-title"
+      >
         <div className="sea-panel__header">
           <div>
             <span className="panel-kicker">Sea state</span>
@@ -130,7 +161,29 @@ export function Hud() {
         <CameraControls />
         <div className="panel-divider" />
 
-        {!watching && (
+        {mobile && (
+          <>
+            <span className="panel-kicker">
+              Graphics · {preference === 'Auto' ? automatic : preference}
+            </span>
+            <div className="light-controls" role="group" aria-label="Graphics">
+              {(['Auto', ...levels] as const).map((option) => (
+                <button
+                  key={option}
+                  aria-pressed={preference === option}
+                  onClick={() => useQuality.setState({ preference: option })}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+            <p>
+              Drag the ocean to look around. Use the left stick to move and hold
+              Sprint for speed.
+            </p>
+          </>
+        )}
+        {!mobile && !watching && (
           <div className="control-grid">
             <span>
               <kbd>WASD</kbd> or <kbd aria-label="Arrow keys">← ↑ ↓ →</kbd>{' '}
@@ -173,7 +226,10 @@ export function Hud() {
             className="reset-button"
             type="button"
             title="Open photo mode"
-            onClick={() => useGameStore.getState().togglePhoto()}
+            onClick={() => {
+              setOpen(false);
+              useGameStore.getState().togglePhoto();
+            }}
           >
             <kbd>P</kbd> Photo
           </button>
@@ -184,6 +240,7 @@ export function Hud() {
             type="button"
             title="Start at the island approach"
             onClick={(e) => {
+              setOpen(false);
               requestReset(true);
               e.currentTarget.blur();
             }}
@@ -195,6 +252,7 @@ export function Hud() {
             type="button"
             title="Start in Pearl lagoon by the palm trail"
             onClick={(e) => {
+              setOpen(false);
               requestReset(false, true);
               e.currentTarget.blur();
             }}
@@ -206,6 +264,7 @@ export function Hud() {
             type="button"
             aria-label="Reset position"
             onClick={(event) => {
+              setOpen(false);
               requestReset();
               event.currentTarget.blur();
             }}

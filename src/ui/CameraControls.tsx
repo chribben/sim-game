@@ -1,4 +1,6 @@
-import type { CSSProperties } from 'react';
+import { touchDevice } from '../game/quality';
+import { TouchControls } from './TouchControls';
+import { useState, type CSSProperties } from 'react';
 import { cameras, subjects, useGameStore } from '../state/gameStore';
 
 export function CameraControls() {
@@ -86,10 +88,52 @@ function Setting({
 }
 
 export function PhotoHud() {
+  const [open, setOpen] = useState(false);
   const locked = useGameStore((s) => s.pointerLocked);
+  const mobile = touchDevice && !locked;
   return (
-    <div className={locked ? 'hud photo hud--playing' : 'hud photo'}>
-      <section className="sea-panel" aria-label="Photo mode">
+    <div
+      className={
+        mobile
+          ? 'hud mobile photo'
+          : locked
+            ? 'hud photo hud--playing'
+            : 'hud photo'
+      }
+    >
+      {mobile && (
+        <>
+          <button
+            className="menu-toggle"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? 'Close ×' : 'Settings'}
+          </button>
+          {!open && (
+            <>
+              <button
+                className="menu-toggle photo-back"
+                onClick={useGameStore.getState().togglePhoto}
+              >
+                Exit
+              </button>
+              <button
+                className="menu-toggle shutter"
+                onClick={useGameStore.getState().savePhoto}
+              >
+                Save photo
+              </button>
+              <TouchControls />
+            </>
+          )}
+        </>
+      )}
+      <section
+        hidden={mobile && !open}
+        className="sea-panel"
+        aria-label="Photo mode"
+      >
         <div className="sea-panel__header">
           <div>
             <span className="panel-kicker">Swell</span>

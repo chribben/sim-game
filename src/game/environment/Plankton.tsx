@@ -1,3 +1,4 @@
+import { usePreset } from '../quality';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { AdditiveBlending, Points, Vector3 } from 'three';
@@ -6,15 +7,16 @@ import type { GameRuntime } from '../runtime';
 // Slowly moving motes reveal the current and give the swimmer a sense of
 // speed. At night, disturbed plankton flare blue around the moving limbs.
 export function Plankton({ runtime }: { runtime: GameRuntime }) {
+  const { plankton } = usePreset();
   const cloud = useRef<Points>(null);
   const positions = useMemo(() => {
-    const coords = new Float32Array(1800 * 3);
+    const coords = new Float32Array(plankton * 3);
     for (let i = 0; i < coords.length; i++) {
       const n = Math.sin(i * 31.737) * 438.132;
       coords[i] = (n - Math.floor(n)) * 20;
     }
     return coords;
-  }, []);
+  }, [plankton]);
   const uniforms = useMemo(
     () => ({
       origin: { value: new Vector3() },

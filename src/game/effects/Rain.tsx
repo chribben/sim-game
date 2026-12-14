@@ -1,12 +1,14 @@
+import { usePreset } from '../quality';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { LineSegments } from 'three';
 import type { GameRuntime } from '../runtime';
 
 export function Rain({ runtime }: { runtime: GameRuntime }) {
+  const { rain } = usePreset();
   const ref = useRef<LineSegments>(null);
   const { uniforms, positions } = useMemo(() => {
-    const positions = new Float32Array(4500 * 6);
+    const positions = new Float32Array(rain * 6);
     // Both vertices of a streak share one position, phase and wind vector.
     for (let i = 0; i < positions.length; i += 6) {
       for (let k = 0; k < 3; k++)
@@ -21,7 +23,7 @@ export function Rain({ runtime }: { runtime: GameRuntime }) {
         night: { value: 0 },
       },
     };
-  }, []);
+  }, [rain]);
   useFrame(() => {
     const { rain, gust } = runtime.weather;
     ref.current!.visible = rain > 0.01 && !runtime.underwater;

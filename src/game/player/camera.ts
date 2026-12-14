@@ -1,3 +1,4 @@
+import { touch } from '../input/touch';
 import { type Camera, MathUtils, Vector3 } from 'three';
 import type { GameRuntime } from '../runtime';
 import type { View } from '../../state/gameStore';
@@ -59,13 +60,17 @@ export function specialCamera(
     camera.lookAt(aim.copy(goal).add(forward));
     camera.rotateZ(-roll * 0.65);
   } else if (mode === 'Free') {
-    goal.copy(forward).multiplyScalar(forwardInput(keys));
-    goal.addScaledVector(right, horizontalInput(keys));
-    goal.y += Number(keys.has('Space')) - Number(keys.has('KeyC'));
+    goal.copy(forward).multiplyScalar(forwardInput(keys) + touch.forward);
+    goal.addScaledVector(right, horizontalInput(keys) + touch.x);
+    goal.y +=
+      Number(keys.has('Space') || touch.rise) -
+      Number(keys.has('KeyC') || touch.dive);
     goal
-      .normalize()
+      .clampLength(0, 1)
       .multiplyScalar(
-        keys.has('ShiftLeft') || keys.has('ShiftRight') ? 14 : 4.7,
+        keys.has('ShiftLeft') || keys.has('ShiftRight') || touch.sprint
+          ? 14
+          : 4.7,
       );
     velocity.lerp(goal, 1 - Math.exp(-5 * dt));
     goal.copy(camera.position).addScaledVector(velocity, dt);

@@ -1,8 +1,9 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
   DepthTexture,
   HalfFloatType,
+  UnsignedByteType,
   PerspectiveCamera,
   ShaderMaterial,
   Vector2,
@@ -14,10 +15,15 @@ import { useGameStore } from '../../state/gameStore';
 // Render a single HDR scene with its actual depth buffer. This preserves
 // the displaced water surface and the skinned animals in the focus mask.
 function PhotoPass() {
+  const hdr = useThree(
+    ({ gl }) =>
+      gl.extensions.has('EXT_color_buffer_float') ||
+      gl.extensions.has('EXT_color_buffer_half_float'),
+  );
   const saved = useRef(useGameStore.getState().capture);
   const { target, pass, material } = useMemo(() => {
     const target = new WebGLRenderTarget(1, 1, {
-      type: HalfFloatType,
+      type: hdr ? HalfFloatType : UnsignedByteType,
       depthTexture: new DepthTexture(1, 1),
     });
     const material = new ShaderMaterial({
@@ -66,7 +72,7 @@ function PhotoPass() {
      }`,
     });
     return { target, material, pass: new FullScreenQuad(material) };
-  }, []);
+  }, [hdr]);
   useEffect(
     () => () => {
       target.dispose();

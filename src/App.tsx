@@ -25,7 +25,7 @@ export default function App() {
           <span className="brand__eyebrow">Swell cannot start</span>
           <h1>WebGL 2 is unavailable</h1>
           <p>
-            Open this experience in a current desktop browser with hardware
+            Open this experience in a WebGL 2 compatible browser with hardware
             acceleration enabled.
           </p>
         </div>
