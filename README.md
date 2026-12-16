@@ -4,6 +4,23 @@ A WebGL 2 ocean-swimming study built with React, React Three Fiber, Blender, and
 
 Swell opens at sunset. Watch the dolphins leap, then wait about seven seconds for the humpback to breach. The wave-aware camera follows the swimmer through the surface and over the reef. The swimmer blends float, crawl and dolphin kick animations.
 
+## Follow the dolphin
+
+Press **R** or choose **Reset** and float through the humpback's splash. Stay near the starting point for a few more seconds. One dolphin will peel away from the pod and swim over to you. Turn on sound with **M** or **Sound** to hear its whistle.
+
+Click the ocean on desktop to clear the controls from view. Follow the arrow at an easy pace. With the starting camera, hold **W + D** or push the stick diagonally forward and right. Pause and the dolphin loops back. Sprint and it gives you more space. Slow down to bring it close again.
+
+<details>
+<summary>Where the dolphin goes</summary>
+
+[The dolphin and butterflyfish at the wreck](./previews/marigold.jpg)
+
+When the dolphin dives, stop swimming forward. Hold **C** or **Dive** until the depth reads **10 m**, then release. The Follow camera turns toward the leaning mast of **The Marigold**. Move the mouse or swipe to take over. Swim down the side of the hull to find the brass wheel and the sponges growing on the timbers.
+
+Hold still underwater for a few seconds and the striped butterflyfish will come closer. Try a quick kick to see them scatter.
+
+</details>
+
 ## Bodysurfing
 
 [Carving at sunset](./previews/bodysurfing.jpg) · [Glowing wake at night](./previews/night-ride.jpg)

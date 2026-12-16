@@ -13,6 +13,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { createOceanSample, sampleOcean } from '../ocean/waves';
 import type { GameRuntime } from '../runtime';
+import { guideDolphin } from './guide';
 import { inArch, shore } from './coast';
 import { animalMaterial } from './animalMaterial';
 import {
@@ -190,7 +191,23 @@ function Animal({
       path(previous, -0.045);
       path(next, 0.045);
     }
-    const { yaw, pitch } = faceTravel(next.sub(previous));
+    let { yaw, pitch } = faceTravel(next.sub(previous));
+    if (species === 'bottlenose-dolphin' && id === 0) {
+      const state = useGameStore.getState();
+      const guideCue = guideDolphin(
+        runtime,
+        Math.min(0.05, dt),
+        watching || state.camera === 'Free',
+        group.position,
+        yaw,
+        pitch,
+      );
+      if (runtime.guide.phase !== 'pod') {
+        yaw = runtime.guide.yaw;
+        pitch = runtime.guide.pitch;
+      }
+      if (state.guideCue !== guideCue) useGameStore.setState({ guideCue });
+    }
     const pose = breachPose(age);
     const jump = adult
       ? smoothstep(age, -3.3, -2.16) * (1 - smoothstep(age, 2.38, 4.52))

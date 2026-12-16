@@ -26,6 +26,7 @@ class Soundscape {
   private start = -1;
   private crash = -10;
   private nextClick = 0;
+  private whistle = -100;
   private pulse = -10;
   private breath = 0;
   private stroke = 0;
@@ -256,6 +257,15 @@ class Soundscape {
         0.06,
       );
       this.stroke = now + 0.62 - 0.049 * r.playerSpeed;
+    }
+    if (r.guide.call > this.whistle) {
+      this.whistle = r.guide.call;
+      const { x, z } = r.guide.position;
+      const side = pan(x, z);
+      this.chirp(1120, 2380, 0.029, 0.36, side);
+      this.chirp(2240, 1520, 0.019, 0.24, side, 0.19);
+      this.chirp(1520, 2850, 0.021, 0.34, side, 0.48);
+      this.nextClick = r.time + 1.1;
     }
     if (r.time > this.nextClick) {
       const dolphin = r.dolphins[1];

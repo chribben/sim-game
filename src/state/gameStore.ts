@@ -17,6 +17,7 @@ export const subjects = [
 ] as const;
 type Start = 'ocean' | 'island' | 'beach' | 'surf' | 'reef';
 interface GameState {
+  guideCue: string;
   surfCue: SurfCue;
   rideMeters: number;
   activity: Activity;
@@ -61,6 +62,7 @@ export const useGameStore = create<GameState>((set) => ({
   fov: 51,
   capture: 0,
   start: 'ocean',
+  guideCue: '',
   surfCue: '',
   rideMeters: 0,
   setCamera: (camera) => set({ camera }),
@@ -89,6 +91,7 @@ export const useGameStore = create<GameState>((set) => ({
       start,
       photo: false,
       camera: 'Follow',
+      guideCue: '',
       resetVersion: state.resetVersion + 1,
     })),
 }));

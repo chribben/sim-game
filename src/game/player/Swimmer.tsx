@@ -1,3 +1,5 @@
+import { createGuide } from '../environment/guide';
+import { inWreck, wreck, wreckRange } from '../environment/wreck';
 import { reefStart, ceiling, caveLight } from '../environment/grotto';
 import { BREAK_X, breakWeight, surfStartZ } from '../ocean/surfBreak';
 import { bodysurf, createSurf } from './bodysurf';
@@ -105,6 +107,7 @@ export function Swimmer({ runtime }: SwimmerProps) {
       runtime.cave = 0;
       runtime.pulse.w = -10;
       runtime.surf = createSurf();
+      runtime.guide = createGuide();
       Object.assign(land, createLanding());
       scratch.rig.mode = 'Follow';
       runtime.playerPosition.set(startX, 0, startZ);
@@ -151,6 +154,33 @@ export function Swimmer({ runtime }: SwimmerProps) {
     );
     if (!control || land.flight > 0) scratch.input.set(0, 0);
 
+    // Frame the wreck during a stationary descent. Never turn movement
+    // input, interrupt a photo, or pull against a mouse or touch gesture.
+    const guide = runtime.guide;
+    if (
+      guide.frameWreck &&
+      (guide.phase === 'dive' ||
+        (guide.phase === 'found' && guide.age < 1.5)) &&
+      state.camera === 'Follow' &&
+      !state.photo &&
+      !scratch.input.lengthSq() &&
+      runtime.depth > 1 &&
+      wreckRange(pos.x, pos.z) > 4
+    ) {
+      const bearing = Math.atan2(wreck.x - pos.x, pos.z - wreck.z);
+      runtime.cameraYaw = dampAngle(
+        runtime.cameraYaw,
+        bearing + 0.31,
+        2.5,
+        delta,
+      );
+      runtime.cameraPitch = MathUtils.damp(
+        runtime.cameraPitch,
+        0.22,
+        2.5,
+        delta,
+      );
+    }
     scratch.cameraForward.set(
       Math.sin(runtime.cameraYaw),
       0,
@@ -240,9 +270,11 @@ export function Swimmer({ runtime }: SwimmerProps) {
     land.ready = !land.flight && canLaunch(pos.x, pos.z);
     land.activity = activityAt(pos.x, pos.z, land.ground, land.flight > 0);
     const location =
-      breakWeight(pos.x, pos.z) > 0.32
-        ? 'Sunset break'
-        : placeName(pos.x, pos.z, land.ground);
+      runtime.depth >= 9 && wreckRange(pos.x, pos.z) < 10
+        ? 'The Marigold'
+        : breakWeight(pos.x, pos.z) > 0.32
+          ? 'Sunset break'
+          : placeName(pos.x, pos.z, land.ground);
     if (
       surf.cue !== state.surfCue ||
       rideMeters !== state.rideMeters ||
@@ -279,7 +311,10 @@ export function Swimmer({ runtime }: SwimmerProps) {
       0,
       depthLimit(runtime.playerPosition.x, runtime.playerPosition.z),
     );
-    if (inArch(pos.x, -runtime.depth, pos.z, 0.95))
+    if (
+      inArch(pos.x, -runtime.depth, pos.z, 0.95) ||
+      inWreck(pos.x, -runtime.depth, pos.z, 0.95)
+    )
       runtime.depth = previousDepth;
     runtime.playerVelocity.y = delta
       ? (previousDepth - runtime.depth) / delta
@@ -500,7 +535,8 @@ export function Swimmer({ runtime }: SwimmerProps) {
           z = p.z + step.z * u;
         if (
           y < Math.max(bottom(x, z) + 1.4, shore(x, z) + 0.48) ||
-          inArch(x, y, z, 0.42)
+          inArch(x, y, z, 0.42) ||
+          inWreck(x, y, z, 0.42)
         ) {
           camera.position
             .copy(p)

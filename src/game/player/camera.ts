@@ -1,3 +1,4 @@
+import { inWreck } from '../environment/wreck';
 import { touch } from '../input/touch';
 import { type Camera, MathUtils, Vector3 } from 'three';
 import type { GameRuntime } from '../runtime';
@@ -79,7 +80,11 @@ export function specialCamera(
       Math.max(shore(goal.x, goal.z), bottom(goal.x, goal.z)) + 0.39,
       85,
     );
-    if (!inArch(goal.x, goal.y, goal.z, 0.25)) camera.position.copy(goal);
+    if (
+      !inArch(goal.x, goal.y, goal.z, 0.25) &&
+      !inWreck(goal.x, goal.y, goal.z, 0.25)
+    )
+      camera.position.copy(goal);
     camera.lookAt(aim.copy(camera.position).add(forward));
   } else {
     const focus = [r.whaleProfile[3], r.dolphins[1], r.turtles[0], r.manta][

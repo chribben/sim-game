@@ -74,6 +74,7 @@ export function PointerLockInput({ runtime }: PointerLockInputProps) {
     };
 
     function rotate(dx: number, dy: number) {
+      if (dx || dy) runtime.guide.frameWreck = false;
       runtime.cameraYaw += dx;
       runtime.cameraYaw =
         MathUtils.euclideanModulo(runtime.cameraYaw + Math.PI, TWO_PI) -

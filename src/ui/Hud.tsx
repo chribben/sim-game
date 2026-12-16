@@ -39,6 +39,7 @@ export function Hud() {
     [waveHeight],
   );
 
+  const guide = useGameStore((s) => s.guideCue);
   const surf = useGameStore((s) => s.surfCue);
   const meters = useGameStore((s) => s.rideMeters);
   const activity = useGameStore((s) => s.activity);
@@ -70,6 +71,7 @@ export function Hud() {
       calm: 'Raise wave height to surf',
       finish: mobile ? 'Ride complete' : 'Ride complete · F to go again',
     }[surf];
+  const hint = surfHint || (!flying && !watching && guide);
   const status = watching
     ? subjects[subject]
     : flying
@@ -105,7 +107,7 @@ export function Hud() {
           {!open && <TouchControls />}
           {!open && (
             <div className="touch-location">
-              {ready ? 'Jump to dive from the lookout' : surfHint || location}
+              {ready ? 'Jump to dive from the lookout' : hint || location}
             </div>
           )}
         </>
@@ -321,13 +323,13 @@ export function Hud() {
       </section>
 
       <div
-        className={`capture-prompt ${ready || surfHint ? 'capture-prompt--dive' : pointerLocked ? 'capture-prompt--locked' : ''}`}
+        className={`capture-prompt ${ready || hint ? 'capture-prompt--dive' : pointerLocked ? 'capture-prompt--locked' : ''}`}
         aria-live="polite"
       >
         <span className="capture-prompt__dot" />
         {ready
           ? 'Space · Dive from North lookout'
-          : surfHint ||
+          : hint ||
             (watching
               ? 'Mouse to orbit · N for next animal'
               : flying

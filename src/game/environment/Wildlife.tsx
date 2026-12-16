@@ -150,6 +150,7 @@ function School({
       diff: new Vector3(),
       forward: new Vector3(),
       start: -1,
+      curiosity: 0,
     }),
     [],
   );
@@ -158,7 +159,10 @@ function School({
     const close = near.current!,
       distant = far.current!;
     close.visible = distant.visible = runtime.underwater && runtime.cave < 0.34;
-    if (!close.visible) return;
+    if (!close.visible) {
+      school.curiosity = 0;
+      return;
+    }
     const p = runtime.playerPosition;
     const t = runtime.time - runtime.encounterStart;
     const { centre, pose, diff, forward } = school;
@@ -167,9 +171,22 @@ function School({
       centre.distanceToSquared(p) > 26 ** 2
     ) {
       school.start = runtime.encounterStart;
+      school.curiosity = 0;
       centre.copy(p);
     }
     centre.lerp(p, 1 - Math.exp(-0.53 * Math.min(dt, 0.05)));
+    // A few butterflyfish venture in from each shoal. A kick sends them
+    // back to the reef much faster than they first approached.
+    if (kind === 3) {
+      const still =
+        runtime.depth > 3 && runtime.playerVelocity.lengthSq() < 0.18;
+      school.curiosity = MathUtils.damp(
+        school.curiosity,
+        Number(still),
+        still ? 0.63 : 2.4,
+        Math.min(dt, 0.05),
+      );
+    }
     forward.set(0, 0, -1).applyQuaternion(camera.quaternion);
     update();
     close.count = distant.count = 0;
@@ -179,13 +196,14 @@ function School({
       const phase = kind * 1.67 + pod * 3.1;
       const angle = t * spec.speed + phase + 0.22 * sin(t * 0.4 + phase);
       const along = sin(seed * 3.27) * spec.spacing * 2.35;
-      const radius = 6.5 + cos(seed) * spec.spacing;
-      const a = angle + along / radius;
+      const interest = i % 3 === 0 ? 0 : school.curiosity;
+      const radius = 6.5 + cos(seed) * spec.spacing - 4.25 * interest;
+      const a = angle + along / radius + interest * 0.67 * sin(seed + t * 0.42);
       const x = centre.x + radius * sin(a);
-      const z = centre.z - radius * cos(a) - 1.9;
+      const z = centre.z - radius * cos(a) - 1.9 + 1.65 * interest;
       const altitude =
         kind === 3
-          ? -11.6 + pod * 4.8
+          ? MathUtils.lerp(-11.6 + pod * 4.8, p.y, interest)
           : Math.min(-2.7, centre.y) + 1.4 * cos(phase);
       const floor = Math.max(bottom(x, z), shore(x, z));
       if (floor > -2.35) continue;
@@ -205,7 +223,7 @@ function School({
       // Bend the school around the swimmer. Offset grows continuously as the
       // swimmer closes in, so fish never pop from one side to the other.
       const turn = 1 - MathUtils.smoothstep(distance, 0.45, 3.8);
-      pose.position.addScaledVector(diff.normalize(), turn * 1.42);
+      pose.position.addScaledVector(diff.normalize(), turn * (1.42 - interest));
       // Reef fish fold into nearby coral when approached at speed.
       const shelter =
         kind === 3

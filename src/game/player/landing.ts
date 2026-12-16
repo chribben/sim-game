@@ -1,3 +1,4 @@
+import { inWreck } from '../environment/wreck';
 import { caveEdge, caveLight } from '../environment/grotto';
 import { MathUtils, Vector3 } from 'three';
 import { inArch, shore } from '../environment/coast';
@@ -35,6 +36,7 @@ export function canStep(
   const floor = shore(nx, nz);
   const ground = shore(x, z);
   if (inArch(nx, Math.max(floor + 0.76, -depth), nz, 0.95)) return false;
+  if (inWreck(nx, -depth, nz, 0.95)) return false;
   if (depth > 0 && floor > -depth - 0.9) return false;
   if (Math.max(ground, floor) < -1.35) return true;
   if (floor >= 0 && obstacles?.blocks(x, z, nx, nz, floor)) return false;
