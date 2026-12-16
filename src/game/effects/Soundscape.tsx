@@ -182,7 +182,7 @@ class Soundscape {
     target(this.spring.gain, 0.38 * (1 - MathUtils.smoothstep(falls, 2, 19)));
     target(
       this.surf.gain,
-      sea *
+      (sea + 0.12 * r.surf.approach + 0.35 * r.surf.blend) *
         (r.underwater ? 0.16 : 1) *
         (1 - 0.59 * MathUtils.smoothstep(r.landing.ground, 0, 8)),
     );
@@ -228,6 +228,7 @@ class Soundscape {
     if (
       r.landing.upright < 0.5 &&
       !r.landing.flight &&
+      !r.surf.active &&
       r.playerSpeed > 0.36 &&
       now > this.stroke
     ) {

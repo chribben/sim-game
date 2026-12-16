@@ -487,7 +487,15 @@ kbd {
   flex: 0.8;
 }
 .game-actions--tools {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1.1fr 1fr;
+}
+.game-actions .surf-button {
+  background: #428b8a5c;
+  border-color: #9af4e775;
+  color: #bff9ef;
+}
+.game-actions .surf-button:hover {
+  background: #428b8aa3;
 }
 .game-actions--travel .reset-button {
   margin-top: 7px;

@@ -1,3 +1,4 @@
+import { breakShader } from './surfBreak';
 import { coast } from '../environment/coast';
 import { skyPalette } from '../environment/light';
 import { impactShader } from './impactWaves';
@@ -23,6 +24,7 @@ export const oceanVertexShader = /* glsl */ `
   varying vec3 vWorldPosition;
   varying vec4 vWake;
   ${impactShader}
+  ${breakShader}
 
   #include <fog_pars_vertex>
 
@@ -48,6 +50,12 @@ export const oceanVertexShader = /* glsl */ `
     }
 
     worldPosition.y += height * uWaveScale + impactHeight(worldXZ, vWake);
+
+    vec4 surf = surfBreak(worldXZ, uTime, uWaveScale);
+    worldPosition.y += surf.x;
+    vWake.xy += surf.yz;
+    vWake.z += 0.91 * surf.w;
+    vWake.w += .19 * surf.w;
 
     // Fold the steepening crest toward the shelf, then let its lip
     // collapse into the shallows as a thin run of water across the sand.
@@ -91,7 +99,7 @@ export const oceanFragmentShader = /* glsl */ `
   uniform float uWaveSpeeds[${WAVE_COUNT}];
   uniform float uWavePhases[${WAVE_COUNT}];
   uniform float uWaveCrestSharpness[${WAVE_COUNT}];
-  uniform vec3 uPlayerPosition;
+  uniform vec3 uPlayerPosition, uRide;
   uniform sampler2D uCoast;
   uniform float uRain,uCover,uFlash;
   varying float breaker;
@@ -431,6 +439,22 @@ export const oceanFragmentShader = /* glsl */ `
     // submerged body readable. It closes at grazing angles, around foam, and
     // long before the horizon, keeping the water silhouette solid.
     float playerDistance = distance(positionXZ, uPlayerPosition.xz);
+    // Paint the planing wake on the displaced surface so the tail wraps
+    // over the crest instead of floating above the back of the wave.
+    if(uRide.z>.01 && playerDistance<8.){
+      vec2 rel=positionXZ-uPlayerPosition.xz;
+      float aft=max(-.4,-dot(rel,uRide.xy));
+      float side=abs(dot(rel,vec2(-uRide.y,uRide.x)));
+      float noise=layeredNoise(positionXZ*3.1+waveDerivative*2.-uTime*.47);
+      float rim=abs(side-.27-.25*aft+.27*(noise-.5));
+      float wash=1.-smoothstep(.04,.32+.08*aft,rim);
+      wash+=.48*(1.-smoothstep(.08,.38+.13*aft,side))*noise;
+      wash*=smoothstep(-.4,.28,aft)*(1.-smoothstep(.55,7.6,aft))*uRide.z;
+      wash*=smoothstep(.18,.72,noise+.12*foamNoise);
+      foam=max(foam,wash);
+      color=mix(color,vec3(.8,.97,1.),.78*wash*(1.-uNight));
+      color+=vec3(.002,1.58,3.1)*wash*uNight;
+    }
     float transmissionWindow = 1.0 - smoothstep(2.1, 7.2, playerDistance);
     transmissionWindow *= smoothstep(0.12, 0.43, facing);
     transmissionWindow *= 1.0 - horizonHaze;

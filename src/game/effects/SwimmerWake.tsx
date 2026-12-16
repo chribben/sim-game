@@ -142,6 +142,34 @@ export function SwimmerWake({ runtime }: SwimmerWakeProps) {
       runtime.swells,
     );
 
+    const surf = runtime.surf;
+    if (surf.active && runtime.time >= surf.sprayAt) {
+      surf.sprayAt = runtime.time + 0.095;
+      const forwardX = -Math.sin(runtime.playerYaw);
+      const forwardZ = -Math.cos(runtime.playerYaw);
+      for (const side of [-1, 1]) {
+        const i = runtime.impactIndex;
+        const power = 0.39 + 0.18 * Math.max(0, -side * surf.turn);
+        runtime.impacts[i].set(
+          runtime.playerPosition.x - forwardZ * side * 0.34,
+          runtime.playerPosition.z + forwardX * side * 0.34,
+          runtime.time,
+          power,
+        );
+        runtime.impactMotion[i].set(
+          runtime.playerVelocity.x,
+          runtime.playerVelocity.z,
+          surface.height + 0.08,
+          side * 0.56,
+        );
+        runtime.impactIndex = (i + 1) % runtime.impacts.length;
+      }
+    }
+    // The high-speed wake is drawn directly on the wave face.
+    if (surf.blend > 0.5) {
+      group.visible = false;
+      return;
+    }
     group.position.set(
       runtime.playerPosition.x,
       surface.height + 0.11,

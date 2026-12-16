@@ -148,10 +148,15 @@ export function SwimmerAvatar({ runtime }: SwimmerAvatarProps) {
       land.flight || land.plunge
         ? 1
         : animation.dive
-          ? MathUtils.smoothstep(runtime.depth, 0, 1.25)
+          ? Math.max(
+              runtime.surf.blend,
+              MathUtils.smoothstep(runtime.depth, 0, 1.25),
+            )
           : 0;
     animation.dive?.setEffectiveWeight(dive);
-    animation.dive?.setEffectiveTimeScale(0.36 + normalizedSpeed * 1.27);
+    animation.dive?.setEffectiveTimeScale(
+      MathUtils.lerp(0.36 + normalizedSpeed * 1.27, 0.42, runtime.surf.blend),
+    );
     animation.crawl?.setEffectiveWeight(animation.crawlWeight * (1 - dive));
     animation.crawl?.setEffectiveTimeScale(0.67 + normalizedSpeed * 0.88);
     animation.float?.setEffectiveWeight(

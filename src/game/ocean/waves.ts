@@ -1,5 +1,6 @@
 import { MathUtils, Vector2, Vector3 } from 'three';
 import { shore, coast } from '../environment/coast';
+import { applySurfBreak } from './surfBreak';
 import type { ImpactWaves } from './impactWaves';
 
 export const MIN_WAVE_HEIGHT = 0.2;
@@ -171,6 +172,7 @@ export function sampleOcean(
       target.normal.z -= tilt * 3.25 * dz;
     }
   }
+  applySurfBreak(x, z, time, waveScale, target);
   swells?.apply(x, z, target);
   target.normal.normalize();
 

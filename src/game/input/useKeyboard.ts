@@ -37,8 +37,12 @@ export function useShortcuts() {
       if (ignoreKey(event) || event.repeat) return;
 
       const s = useGameStore.getState();
+      if (event.code === 'KeyF') {
+        s.requestReset('surf');
+        return;
+      }
       if (event.code === 'KeyB') {
-        s.requestReset(false, true);
+        s.requestReset('beach');
         return;
       }
       if (event.code === 'KeyP') {
@@ -62,7 +66,7 @@ export function useShortcuts() {
         return;
       }
       if (event.code === 'KeyI') {
-        useGameStore.getState().requestReset(true);
+        useGameStore.getState().requestReset('island');
         return;
       }
       if (event.code === 'KeyY') {

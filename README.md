@@ -4,6 +4,16 @@ A WebGL 2 ocean-swimming study built with React, React Three Fiber, Blender, and
 
 Swell opens at sunset. Watch the dolphins leap, then wait about seven seconds for the humpback to breach. The wave-aware camera follows the swimmer through the surface and over the reef. The swimmer blends float, crawl and dolphin kick animations.
 
+## Bodysurfing
+
+[Carving at sunset](./previews/bodysurfing.jpg) · [Glowing wake at night](./previews/night-ride.jpg)
+
+Press **F** or choose **Surf** to start at Sunset break, west of the opening swim. You face the islands with a wave just behind you. Immediately hold **W + Shift** or push the stick forward and hold **Sprint**. When the wave lifts you, the swimmer stretches out and the distance counter starts.
+
+Keep moving forward to glide. You can let go of Sprint. Add **A** or **D** or angle the stick to carve across the wave. Release forward to drop off, or hold **C** or **Dive** to slip underneath. Press **F** for another run.
+
+If you miss the wave, float in place and listen for the next one. Crests pass every six seconds. Try a wave height of 1.4 m and Night to see the blue wake. In open water, try sprinting with a steep rising swell or away from the splash as the humpback's wave reaches you.
+
 ## Playing on a phone or tablet
 
 Turn the device sideways for the widest view. Portrait works too. Drag the left stick to swim or walk and swipe the ocean to look around. Hold Sprint to speed up. Hold Dive to descend, release to stay at depth and hold Rise to surface. At North lookout, tap Jump to dive from the ledge.
@@ -82,6 +92,7 @@ Then open `http://127.0.0.1:5173`.
 - T steps through Day, Sunset, Night and Cycle. Cycle completes a full day in three minutes of simulation time. Try swimming at night to see the glowing plankton.
 - Y steps through Auto, Clear, Shower and Storm. Auto brings a rain front across the islands and clears again over a 155-second cycle. Wind strengthens the open-water swell and the lagoon shelters the swimmer. Reduced motion suppresses lightning flashes.
 - I starts the swimmer at the island approach, facing the cave.
+- F starts the swimmer at Sunset break facing shore.
 - B starts in Pearl Lagoon near the waterfall and the trail to North lookout.
 - H hides or restores the interface.
 - Escape releases the mouse.

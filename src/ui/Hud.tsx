@@ -39,6 +39,8 @@ export function Hud() {
     [waveHeight],
   );
 
+  const surf = useGameStore((s) => s.surfCue);
+  const meters = useGameStore((s) => s.rideMeters);
   const activity = useGameStore((s) => s.activity);
   const ledge = useGameStore((s) => s.ledge);
   const camera = useGameStore((s) => s.camera);
@@ -49,16 +51,36 @@ export function Hud() {
   const flying = camera === 'Free';
   const watching = camera === 'Wildlife';
   const ready = ledge && !flying && !watching;
+  const mobile = touchDevice && !pointerLocked;
+  const surfHint =
+    !flying &&
+    !watching &&
+    surf &&
+    {
+      wait: 'Float here for the next wave',
+      lineup: mobile
+        ? 'Push forward + Sprint toward shore'
+        : 'Hold W + Shift toward shore',
+      catch: mobile
+        ? 'Sprint now · Push forward'
+        : 'Catch the wave · W + Shift',
+      ride: mobile
+        ? 'Steer with the stick · Dive to exit'
+        : 'Hold W · A / D to carve · C to dive',
+      calm: 'Raise wave height to surf',
+      finish: mobile ? 'Ride complete' : 'Ride complete · F to go again',
+    }[surf];
   const status = watching
     ? subjects[subject]
     : flying
       ? 'Free camera'
-      : activity !== 'Swimming'
-        ? activity
-        : depth
-          ? depth.toFixed(1) + ' m deep'
-          : 'Surface';
-  const mobile = touchDevice && !pointerLocked;
+      : surf === 'ride' || surf === 'finish'
+        ? `Bodysurfing · ${meters} m`
+        : activity !== 'Swimming'
+          ? activity
+          : depth
+            ? depth.toFixed(1) + ' m deep'
+            : 'Surface';
   return (
     <div
       className={
@@ -83,13 +105,13 @@ export function Hud() {
           {!open && <TouchControls />}
           {!open && (
             <div className="touch-location">
-              {ready ? 'Jump to dive from the lookout' : location}
+              {ready ? 'Jump to dive from the lookout' : surfHint || location}
             </div>
           )}
         </>
       )}
       <section
-        hidden={mobile && !open}
+        hidden={mobile ? !open : surf === 'ride'}
         className="sea-panel"
         aria-labelledby="sea-state-title"
       >
@@ -209,6 +231,18 @@ export function Hud() {
 
         <div className="game-actions game-actions--tools">
           <button
+            className="reset-button surf-button"
+            type="button"
+            title="Bodysurf at Sunset break (F)"
+            onClick={(event) => {
+              setOpen(false);
+              requestReset('surf');
+              event.currentTarget.blur();
+            }}
+          >
+            <kbd>F</kbd> Surf
+          </button>
+          <button
             className="reset-button"
             type="button"
             aria-label="Ocean sound"
@@ -241,7 +275,7 @@ export function Hud() {
             title="Start at the island approach"
             onClick={(e) => {
               setOpen(false);
-              requestReset(true);
+              requestReset('island');
               e.currentTarget.blur();
             }}
           >
@@ -253,7 +287,7 @@ export function Hud() {
             title="Start in Pearl lagoon by the palm trail"
             onClick={(e) => {
               setOpen(false);
-              requestReset(false, true);
+              requestReset('beach');
               e.currentTarget.blur();
             }}
           >
@@ -275,21 +309,22 @@ export function Hud() {
       </section>
 
       <div
-        className={`capture-prompt ${ready ? 'capture-prompt--dive' : pointerLocked ? 'capture-prompt--locked' : ''}`}
+        className={`capture-prompt ${ready || surfHint ? 'capture-prompt--dive' : pointerLocked ? 'capture-prompt--locked' : ''}`}
         aria-live="polite"
       >
         <span className="capture-prompt__dot" />
         {ready
           ? 'Space · Dive from North lookout'
-          : watching
-            ? 'Mouse to orbit · N for next animal'
-            : flying
-              ? 'WASD or arrows to fly · Space up · C down'
-              : location === 'Pearl lagoon' || location === 'White sand'
-                ? 'Follow the palm trail to the lookout'
-                : pointerLocked
-                  ? 'Mouse captured · Esc to release'
-                  : 'Click the ocean to take control'}
+          : surfHint ||
+            (watching
+              ? 'Mouse to orbit · N for next animal'
+              : flying
+                ? 'WASD or arrows to fly · Space up · C down'
+                : location === 'Pearl lagoon' || location === 'White sand'
+                  ? 'Follow the palm trail to the lookout'
+                  : pointerLocked
+                    ? 'Mouse captured · Esc to release'
+                    : 'Click the ocean to take control')}
       </div>
 
       {pointerLocked && <div className="reticle" aria-hidden="true" />}

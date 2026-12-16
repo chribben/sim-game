@@ -1,3 +1,4 @@
+import type { SurfCue } from '../game/player/bodysurf';
 import { create } from 'zustand';
 
 import { clampWaveHeight, DEFAULT_WAVE_HEIGHT } from '../game/ocean/waves';
@@ -14,7 +15,10 @@ export const subjects = [
   'Sea turtle',
   'Manta ray',
 ] as const;
+type Start = 'ocean' | 'island' | 'beach' | 'surf';
 interface GameState {
+  surfCue: SurfCue;
+  rideMeters: number;
   activity: Activity;
   ledge: boolean;
   camera: View;
@@ -29,9 +33,8 @@ interface GameState {
   nextSubject: () => void;
   savePhoto: () => void;
   togglePhoto: () => void;
-  beach: boolean;
+  start: Start;
   location: string;
-  islandStart: boolean;
   forecast: Forecast;
   sound: 'ready' | 'on' | 'off';
   toggleSound: () => void;
@@ -43,7 +46,7 @@ interface GameState {
   resetVersion: number;
   setWaveHeight: (height: number) => void;
   setPointerLocked: (locked: boolean) => void;
-  requestReset: (island?: boolean, beach?: boolean) => void;
+  requestReset: (start?: Start) => void;
 }
 
 export const useGameStore = create<GameState>((set) => ({
@@ -57,7 +60,9 @@ export const useGameStore = create<GameState>((set) => ({
   focus: 5,
   fov: 51,
   capture: 0,
-  beach: false,
+  start: 'ocean',
+  surfCue: '',
+  rideMeters: 0,
   setCamera: (camera) => set({ camera }),
   nextSubject: () =>
     set((s) => ({
@@ -68,7 +73,6 @@ export const useGameStore = create<GameState>((set) => ({
   togglePhoto: () => set((s) => ({ photo: !s.photo, hidden: false })),
   location: 'Open water',
   forecast: 'Auto',
-  islandStart: false,
   sound: 'ready',
   toggleSound: () =>
     set((state) => ({ sound: state.sound === 'on' ? 'off' : 'on' })),
@@ -80,10 +84,9 @@ export const useGameStore = create<GameState>((set) => ({
   resetVersion: 0,
   setWaveHeight: (height) => set({ waveHeight: clampWaveHeight(height) }),
   setPointerLocked: (pointerLocked) => set({ pointerLocked }),
-  requestReset: (island = false, beach = false) =>
+  requestReset: (start = 'ocean') =>
     set((state) => ({
-      islandStart: island,
-      beach,
+      start,
       photo: false,
       camera: 'Follow',
       resetVersion: state.resetVersion + 1,

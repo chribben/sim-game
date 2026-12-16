@@ -72,7 +72,10 @@ export function Spray({ runtime }: { runtime: GameRuntime }) {
             float fan=floor(seed/37.);
             float angle=hash(vec2(fan,4));
             float energy=hash(vec2(fan,7));
-            vec2 forward=m.xy;
+            // Riders supply a velocity, other splashes a unit heading.
+            // Carry the droplets forward so the rising face doesn't bury them.
+            float pace=length(m.xy);
+            vec2 forward=m.xy/max(1.,pace);
             vec2 side=vec2(-m.y,m.x)*(m.w==0. ? sign(rnd.y-.5) : m.w);
             mist=step(1.-.21*width*width,rnd.z);
             float jet=step(1.-.59*width,rnd.z)*(1.-mist);
@@ -83,6 +86,10 @@ export function Spray({ runtime }: { runtime: GameRuntime }) {
             float along=.48+3.65*(angle-.5)+1.2*(rnd.x-.5);
             vec2 velocity=power*(side*lateral+forward*along);
             float speed=power*(1.55+2.45*energy+2.35*rnd.y);
+            if(pace>1.5){
+              velocity+=m.xy*(.62+.23*rnd.z);
+              speed+=1.35;
+            }
             vec2 origin=source.xy + power*(forward*(rnd.x-.5)*.81+side*.21*rnd.z);
             vec2 xz=origin+velocity*age/(1.+.28*age);
             float height=(speed-4.905*age)*age;

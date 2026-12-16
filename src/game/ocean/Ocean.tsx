@@ -99,6 +99,7 @@ export function Ocean({ runtime }: OceanProps) {
           uWaveCrestSharpness: { value: shaderWaveCrestSharpness },
           uWhale: { value: runtime.whaleProfile },
           uDolphin: { value: runtime.dolphins },
+          uRide: { value: new Vector3() },
           uPlayerPosition: { value: new Vector3() },
           uSunDirection: { value: runtime.light.direction },
           uDay: { value: 0 },
@@ -140,6 +141,11 @@ export function Ocean({ runtime }: OceanProps) {
     material.uniforms.uDay.value = runtime.light.day;
     material.uniforms.uNight.value = runtime.light.night;
     material.uniforms.uWaveScale.value = runtime.waveScale;
+    material.uniforms.uRide.value.set(
+      -Math.sin(runtime.playerYaw),
+      -Math.cos(runtime.playerYaw),
+      runtime.surf.blend * Math.max(0, 1 - runtime.depth * 3),
+    );
     material.uniforms.uPlayerPosition.value.copy(runtime.playerPosition);
   }, -40);
 

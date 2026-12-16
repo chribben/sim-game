@@ -1,3 +1,4 @@
+import { breakShader } from '../ocean/surfBreak';
 import { MeshStandardMaterial } from 'three';
 import { impactShader } from '../ocean/impactWaves';
 import { WAVE_COMPONENTS } from '../ocean/waves';
@@ -31,6 +32,7 @@ export function animalMaterial(
     shader.uniforms.below = submerged;
     shader.uniforms.moon = night;
     shader.vertexShader =
+      breakShader +
       impactShader +
       'varying vec3 animalWorld; varying float clearance; uniform float swimTime,waveScale;\n' +
       shader.vertexShader.replace(
@@ -47,7 +49,7 @@ export function animalMaterial(
         #ifndef USE_INSTANCING
           ${waterLine}
           vec4 wake;
-          rise=impactHeight(animalWorld.xz,wake);
+          rise=impactHeight(animalWorld.xz,wake)+surfBreak(animalWorld.xz,swimTime,waveScale).x;
         #endif
         clearance=animalWorld.y-sea*waveScale-rise;
       `,

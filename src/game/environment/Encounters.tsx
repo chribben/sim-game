@@ -147,7 +147,12 @@ function Animal({
         smoothstep(t % 30, 0, 3.8);
       scratch.escort = watching
         ? 0
-        : MathUtils.damp(scratch.escort, moving * visit, 1.25, step);
+        : MathUtils.damp(
+            scratch.escort,
+            moving * Math.max(visit, runtime.surf.blend),
+            1.25,
+            step,
+          );
       if (moving > 0) {
         // Turn along an arc. Blending opposite velocity vectors would
         // pull the dolphin straight through the swimmer on a U-turn.
@@ -174,7 +179,7 @@ function Animal({
           sample,
         ).height;
         const y = lerp(
-          water - 0.44 + 0.56 * cos(sec * 2.31),
+          water - 0.44 + (0.56 + 0.37 * runtime.surf.blend) * cos(sec * 2.31),
           player.y + 0.42 * sin(sec * 1.44),
           smoothstep(runtime.depth, 0.4, 2),
         );
