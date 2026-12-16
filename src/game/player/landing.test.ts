@@ -18,7 +18,8 @@ import { createCameraRig, specialCamera } from './camera';
 
 describe('the path out of Pearl lagoon', () => {
   it('permits a continuous walk from the water through the sand to the lookout', () => {
-    const { obstacles, stone, trees } = plantsAndRocks();
+    const { obstacles, stone, trees, detail } = plantsAndRocks();
+    detail.dispose();
     stone.dispose();
     trees.dispose();
     const activities = new Set<string>(),

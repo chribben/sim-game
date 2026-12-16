@@ -68,9 +68,13 @@ To leave, swim back to the middle of the pool, dive to 6 m and follow the glowin
 
 ## From the beach to North lookout
 
-[Looking back down the trail](./previews/palm-trail.jpg) · [Diving at sunset](./previews/lookout-dive.jpg)
+[Heliconias and ferns](./previews/palm-garden.jpg) · [Looking back down the trail](./previews/palm-trail.jpg) · [Fireflies at night](./previews/fireflies.jpg) · [Diving at sunset](./previews/lookout-dive.jpg)
 
-Press **B** to start in Pearl Lagoon facing the beach. Hold **W** to reach the sand. The waterfall to your left feeds a small pool at Spring Falls. Turn around to see the last wave wash over your tracks.
+Press **B** or choose **Menu → Beach** to start in Pearl Lagoon facing the beach. Hold **W** to reach the sand. The waterfall to your left feeds a small pool at Spring Falls. Turn around to see the last wave wash over your tracks.
+
+Look for shells in the wet sand, coconuts high in the palms and red heliconias among the ferns. Try **2** for a close look in first person. Walk along the edge of the path to brush the leaves aside. Choose **Day** to see the palm shadows, then try **Storm** to hear the wind pick up and watch the fronds bend.
+
+At **Night**, switch to **Clear** and walk up the trail. Fireflies flash in small groups along the verges and rise out of the way as you approach. They fade in the rain.
 
 For the dive, go straight up the worn path between the palms to **North lookout**. The ground flattens out and a prompt appears at the lip of the cliff. Press **Space** once to dive out over the ocean. The swimmer enters the water and glides down for a moment. Hold Space to come back up. Only the marked ledge above deep water launches a dive.
 
@@ -156,6 +160,6 @@ npm run asset:swimmer
 
 The generator lives in `scripts/generate_swimmer.py`. Future editable Blender sources belong in `assets/source/`; exported runtime models belong in `public/models/` as binary glTF (`.glb`). Blender MCP is not required.
 
-The mammals and turtles use Blender-rigged models. The schools of offshore fish use two levels of detail. See [wildlife models and audio sources](./assets/WILDLIFE.md). The terrain, camera and swim controller share the offshore seabed in `terrain.ts` and the island height map and arch profiles in `coast.ts`. The coast, plants and cave are generated locally from geometry in `Islands.tsx`.
+The mammals and turtles use Blender-rigged models. The schools of offshore fish use two levels of detail. See [wildlife models and audio sources](./assets/WILDLIFE.md). The terrain, camera and swim controller share the offshore seabed in `terrain.ts` and the island height map and arch profiles in `coast.ts`. The coast and cave are generated in `Islands.tsx`. The planting in `vegetation.ts` uses the same terrain and collision grid. `canopy.ts` projects the foliage at two sun angles when the scene loads.
 
 See [spec.md](./spec.md) for the original first playable scope and architecture.

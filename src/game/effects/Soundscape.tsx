@@ -31,6 +31,7 @@ class Soundscape {
   private breath = 0;
   private stroke = 0;
   private foot = 0;
+  private leaves = this.ctx.createGain();
   private spring = this.ctx.createGain();
   private below = false;
   private whoosh = 0;
@@ -55,6 +56,10 @@ class Soundscape {
     this.wind(this.spring, 2400, -0.17);
     const samples = this.noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    this.leaves.gain.value = 0;
+    this.leaves.connect(this.surface);
+    this.wind(this.leaves, 3600, -0.8);
+    this.wind(this.leaves, 4600, 0.8);
     this.wind(this.surf, 650, -0.73);
     this.wind(this.surf, 960, 0.71);
     this.wind(this.deep, 137, 0);
@@ -199,6 +204,18 @@ class Soundscape {
         (sea + 0.12 * r.surf.approach + 0.35 * r.surf.blend) *
         (r.underwater ? 0.16 : 1) *
         (1 - 0.59 * MathUtils.smoothstep(r.landing.ground, 0, 8)),
+    );
+    const garden = Math.hypot(listener.x * 0.7, listener.z + 111);
+    const breeze =
+      0.64 +
+      0.23 * Math.sin(r.time * 1.72 + listener.x * 0.57 + listener.z * 0.41);
+    target(
+      this.leaves.gain,
+      r.underwater
+        ? 0
+        : (1 - MathUtils.smoothstep(garden, 7, 16)) *
+            breeze *
+            (0.029 + 0.094 * r.weather.gust),
     );
     const foot = Math.floor(r.landing.stride / Math.PI);
     if (foot !== this.foot && r.landing.upright > 0.8 && !r.landing.flight) {

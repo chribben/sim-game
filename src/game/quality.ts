@@ -10,6 +10,7 @@ export const touchDevice =
 const presets = {
   Low: {
     refraction: false,
+    gardenRange: 36,
     dpr: 0.75,
     segments: 192,
     fish: 600,
@@ -18,6 +19,7 @@ const presets = {
   },
   Medium: {
     refraction: true,
+    gardenRange: 50,
     dpr: 1,
     segments: 288,
     fish: 1400,
@@ -26,6 +28,7 @@ const presets = {
   },
   High: {
     refraction: true,
+    gardenRange: 72,
     dpr: 1.5,
     segments: 384,
     fish: 2400,

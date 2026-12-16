@@ -12,11 +12,14 @@ import { caveEdge, caveShader, ceiling, pulseShader, clusters } from './grotto';
 import { arches, coast, exterior, heights, shore, span } from './coast';
 import { LandObstacles } from './obstacles';
 import { Loft } from './geometry';
+import { Fireflies } from './Fireflies';
+import { nursery } from './vegetation';
+import { canopyMap, canopyShader } from './canopy';
+import { usePreset } from '../quality';
 import { waterLight } from './underwaterLight';
 import { skyPalette } from './light';
 
 const { cos, sin, PI } = Math;
-const tau = 2 * PI;
 
 function ground() {
   const { width, rows, step, left, north } = coast;
@@ -93,8 +96,8 @@ export function plantsAndRocks() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
-  const stone = new Loft(),
-    trees = new Loft();
+  const stone = new Loft();
+  const { trees, close, bush, palm, verge, vines } = nursery(obstacles);
   const grey = new Color('#737371');
   for (const a of arches) {
     stone.rings(140, 72, (u, v) => {
@@ -114,97 +117,6 @@ export function plantsAndRocks() {
         grey,
       ];
     });
-  }
-  // Stagger the blades of each rosette from upright new growth to leaves
-  // bending back towards the ground. Keep the outlines open against sand.
-  function bush(x: number, y: number, z: number, r: number) {
-    const green = new Color().setHSL(
-      0.19 + rand() * 0.094,
-      0.59 + rand() * 0.32,
-      0.105 + rand() * 0.145,
-    );
-    for (let i = 0; i < 8; i++) {
-      const a = i * 2.4 + x;
-      const tint = green.clone().multiplyScalar(0.69 + rand() * 0.8);
-      const width = (0.22 + 0.147 * rand()) * r;
-      const len = (0.8 + rand() * 0.51) * r;
-      const close = Math.abs(x) < 14 && z < -96;
-      trees.rings(close ? 8 : 3, close ? 6 : 3, (u, k) => {
-        const w = sin(k) * sin(PI * u) ** 0.65 * width;
-        const f = len * u * (0.27 + 0.144 * i);
-        const h = len * (u * 1.72 - u * u * (0.38 + 0.17 * i)) - 0.16;
-        return [
-          [
-            x + f * cos(a) - w * sin(a),
-            y +
-              h -
-              0.45 * Math.abs(w) +
-              (close ? 0.024 * cos(k) * sin(PI * u) : 0),
-            z + f * sin(a) + w * cos(a),
-          ],
-          tint
-            .clone()
-            .multiplyScalar(
-              (0.19 + u * 1.29) * (close ? 0.74 + 0.22 * cos(k) : 1),
-            ),
-        ];
-      });
-    }
-  }
-  function palm(x: number, y: number, z: number, h: number) {
-    const lean = rand() * tau,
-      curve = 0.16 + rand() * 0.22;
-    // Sample the leaning trunk from ankle to head height.
-    for (const height of [0.1, 0.8, 1.5]) {
-      const bend = trunkBend((height + 0.5) / (h + 0.5));
-      obstacles.add(x + cos(lean) * bend, y, z + sin(lean) * bend, 0.22, h);
-    }
-    function trunkBend(u: number) {
-      return curve * h * (u + 0.19 * sin(PI * u));
-    }
-    const trunk = new Color('#785136');
-    const tipX = x + cos(lean) * curve * h,
-      tipZ = z + sin(lean) * curve * h;
-    trees.rings(23, 7, (u, a) => {
-      const r = (0.145 + 0.11 * (1 - u) ** 3) * (0.98 + 0.07 * cos(69 * u));
-      const bend = trunkBend(u);
-      return [
-        [
-          x + cos(lean) * bend + r * cos(a),
-          y - 0.5 + u * (h + 0.5),
-          z + sin(lean) * bend + r * sin(a),
-        ],
-        trunk.clone().multiplyScalar(0.65 + 0.4 * sin(71 * u)),
-      ];
-    });
-    for (let i = 0; i < 13; i++) {
-      const a = i * 2.4 + lean + rand() * 0.29;
-      const len = (2.18 + rand() * 1.25) * Math.min(1, h / 5);
-      const pitch = (i / 12) * 1.24 - 0.63;
-      const tint = new Color().setHSL(
-        0.19 + rand() * 0.06,
-        0.56 + rand() * 0.29,
-        0.16 + (0.15 * i) / 12,
-      );
-      // A tapering, recurved midrib with feathered leaflets on each side.
-      for (const sign of [-1, 1]) {
-        trees.rings(24, 3, (u, k) => {
-          const edge = cos(k) < 0;
-          const long = Math.round(u * 24) % 2 === 0;
-          const w = edge ? sin(PI * u) ** 0.58 * (long ? 0.49 : 0.19) : 0;
-          const f = len * u * (1 - 0.37 * pitch ** 2) + w * 0.38;
-          const drop = (1.03 + pitch) * u - 1.42 * u * u;
-          return [
-            [
-              tipX + cos(a) * f - sign * sin(a) * w,
-              y + h + len * drop - w * 0.72 + 0.035 * cos(k),
-              tipZ + sin(a) * f + sign * cos(a) * w,
-            ],
-            tint.clone().multiplyScalar(0.72 + rand() * 0.55),
-          ];
-        });
-      }
-    }
   }
   for (let i = 0; i < 8700; i++) {
     const x = -95 + rand() * 165,
@@ -250,30 +162,52 @@ export function plantsAndRocks() {
       );
     }
   }
-  return { obstacles, stone: stone.geometry(), trees: trees.geometry() };
+  vines();
+  verge();
+  return {
+    obstacles,
+    stone: stone.geometry(),
+    trees: trees.geometry(),
+    detail: close.geometry(),
+  };
 }
 
 const vertex = /* glsl */ `
   varying vec3 world,N,tint;
   uniform float t,wind;
-  uniform float foliage;
+  uniform vec3 person;
+  #ifdef USE_COLOR
+    attribute vec4 blade;
+    varying vec3 plant;
+  #endif
   void main(){
     world=position;
     #ifdef USE_COLOR
       tint=color;
+      plant=blade.xyz;
+      float breeze=sin(t*1.72+position.x*.57+position.z*.41);
+      float gust=.38*sin(3.2*t+position.y*1.16+position.z*.87);
+      float bend=(.048+.145*wind)*blade.w;
+      world.xz+=bend*vec2(breeze+gust,.42*breeze-.31*gust);
+      world.y+=bend*.34*gust;
+      if(blade.z==5. || blade.z==1.){
+        vec3 offset=world-person;
+        float brush=(1.-smoothstep(.2,1.08,length(offset)))*blade.w;
+        world.xz+=offset.xz*brush*1.15;
+        world.y-=brush*.32;
+      }
     #else
       tint=vec3(1.);
     #endif
-    if(foliage>.5){
-      float flutter=sin(t*2.2+position.x*.57+position.z*.41)+.37*sin(5.*t+position.y*1.2);
-      world.x+=flutter*(.036+.113*wind)*smoothstep(.2,6.,position.y);
-    }
     N=normal;
     gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
   }`;
 
 const fragment = /* glsl */ `
   varying vec3 world,N,tint;
+  #ifdef USE_COLOR
+    varying vec3 plant;
+  #endif
   uniform float foliage,rock,submerged,cover,vault;
   uniform vec3 person;
   uniform float bearing,stance;
@@ -286,6 +220,7 @@ const fragment = /* glsl */ `
   ${pulseShader}
   ${waterLight}
   ${skyPalette}
+  ${canopyShader}
   float hash(vec2 p){
     vec3 n=fract(p.xyx*vec3(.103,.109,.137));
     n+=dot(n,n.yzx+17.1);
@@ -304,7 +239,9 @@ const fragment = /* glsl */ `
     if(submerged<.5 && world.y< -3.2)discard;
     vec3 n=normalize(N);
     if(dot(n,ray)>0.)n=-n;
-    vec2 p=world.xz+world.y*vec2(.48,.84);
+    // Vertical cliffs use their dominant face to avoid smearing across slopes.
+    vec2 cliffUV=abs(n.x)>abs(n.z)?world.zy:world.xy;
+    vec2 p=abs(n.y)<.58?cliffUV:world.xz;
     float h=world.y;
     float speck=noise(p*12.)*.48+noise(p*33.)*.31+noise(p*84.)*.21;
     float scatter=noise(p*1.5)*.57+noise(p*4.2)*.28+speck*.15;
@@ -321,12 +258,20 @@ const fragment = /* glsl */ `
       vec3 basalt=mix(vec3(.032,.025,.032),vec3(.36,.29,.238),smoothstep(.19,.89,scatter));
       basalt*=.43+.94*speck-.23*seam-.25*stripe;
       float green=smoothstep(.39,.68,scatter*.6+n.y*.48+noise(world.xz*1.8)*.21);
-      vec3 moss=mix(vec3(.024,.068,.015),vec3(.19,.38,.034),speck);
+      vec3 moss=mix(vec3(.009,.044,.023),vec3(.122,.26,.044),speck);
+      float grooves=noise(vec2(p.x*5.,p.y*.87)+scatter*.65);
+      basalt*=.76+.45*grooves;
+      moss*=.64+.63*noise(world.xz*.78+scatter);
       c=mix(basalt,moss,green*smoothstep(.5,2.2,h));
-      float trail=(1.-smoothstep(.72,2.,abs(world.x+.49*sin(.56*world.z))+scatter*.55))*smoothstep(100.,106.,-world.z)*(1.-smoothstep(117.,122.,-world.z));
-      c=mix(c,vec3(.39,.227,.098)*(.64+.6*speck),trail*.86);
+      float trail=(1.-smoothstep(.63,1.88,abs(world.x+.49*sin(.56*world.z)+.24*sin(.91*world.z))+scatter*.55))*smoothstep(100.,106.,-world.z)*(1.-smoothstep(117.,122.,-world.z));
+      float soil=.45+.46*speck+.38*scatter+.11*sin(p.y*18.+scatter*11.);
+      c=mix(c,vec3(.39,.227,.098)*soil,trail*.92);
       float beach=(1.-rock)*smoothstep(.72,.975,n.y)*(1.-smoothstep(1.35,2.53,h+scatter*.62));
       vec3 sand=vec3(1.,.843,.55)*(.67+.48*speck)*(.57+.43*smoothstep(-.36,1.04,h));
+      float ripples=sin(p.y*56.+2.4*sin(5.*p.x+p.y*.8)+scatter*5.);
+      sand*=.91+.14*scatter+.046*ripples;
+      float debris=smoothstep(.74,.91,noise(p*24.)+.09*speck);
+      sand*=1.-debris*.45;
       c=mix(c,sand,beach);
       c*=.64+.36*smoothstep(-.38,.68,h);
       if(h<0. && submerged>.5){
@@ -334,13 +279,55 @@ const fragment = /* glsl */ `
         c+=vec3(.25,.33,.23)*smoothstep(.5,.96,n.y)*speck;
       }
     }else{
-      c*=.24+1.24*scatter;
-      brightness=max(brightness,.43*abs(dot(n,lightDir)));
+      #ifdef USE_COLOR
+        float u=plant.x, edge=abs(plant.y);
+        float nearView=1.-smoothstep(17.,43.,d);
+        if(plant.z<2.5){
+          float rib=1.-smoothstep(.013,.052,edge);
+          float angle=dot(n,lightDir);
+          float split=sin((u-.022*edge*edge)*157.+.67*sin(u*43.));
+          if(plant.z>1.5){
+            // Slits between the drooping pinnae widen at the outer edge.
+            if(split< -1.02+(.08+edge*edge*1.14)*nearView && edge>.1)discard;
+            c*=.86+split*.13;
+          }else{
+            float vein=sin((u-edge*.085)*125.+sin(u*33.));
+            c*=1.+nearView*(.08*vein-.19*edge);
+          }
+          c=mix(c,c*1.34+vec3(.07,.08,.008),rib*.76*nearView);
+          c*=.64+.61*scatter;
+          brightness=max(brightness,-angle*.61);
+          c+=vec3(.076,.097,.05)*pow(max(0.,dot(n,normalize(lightDir-ray))),12.)*sun;
+        }else if(plant.z<3.5){
+          float ring=fract(u*30.+.085*sin(plant.y*9.+u*14.)+.075*speck);
+          c*=(.64+.52*speck+.16*scatter)*(.68+.48*smoothstep(.02,.17,ring)-.3*smoothstep(.76,1.,ring));
+        }else if(plant.z<4.5){
+          c=mix(c,vec3(.98,.59,.024),smoothstep(.65,1.,u))*(.82+.24*scatter);
+          brightness=max(.56,brightness);
+        }else if(plant.z<5.5){
+          brightness=max(brightness,.58*abs(dot(n,lightDir)));
+        }
+      #endif
     }
     float shade=.29+.55*smoothstep(-.78,.94,n.y);
     float tunnel=(1.-smoothstep(4.,11.,abs(world.x)))*(1.-smoothstep(6.,13.,abs(world.z+68.)));
     float overhead=tunnel*(1.-smoothstep(5.,11.,h));
-    c*=sky*shade*(1.-night*.8)+light*sun*(brightness*1.53+.15);
+    float canopyShadow=canopyShade(world)*(.68+.32*smoothstep(.22,.63,speck));
+    if(foliage>.5 && cover>.1){
+      // A broken specular highlight across rain-wet leaves.
+      float glint=pow(max(0.,dot(n,normalize(lightDir-ray))),28.);
+      c+=vec3(.28,.37,.38)*cover*glint*(.27+speck);
+    }
+    // Blue skylight reaches the understory even when a palm blocks
+    // the moon. Keep the warm sunset colours out of the night shadows.
+    vec3 fill=mix(sky,vec3(.069,.145,.29),night);
+    vec3 beam=mix(light,vec3(.31,.58,.98),night);
+    c*=fill*shade*(1.-canopyShadow*.21)+beam*sun*(brightness*1.53+.15)*(1.-.84*canopyShadow);
+    if(night>0. && h>0.){
+      float moon=night*(1.-cover*.65)*shade*(1.-.51*canopyShadow);
+      float rim=pow(1.-clamp(dot(n,-ray),0.,1.),3.);
+      c+=vec3(.012,.036,.091)*moon*(.31+brightness*.72+rim*.32);
+    }
     c*=1.-overhead*.68;
     if(foliage<.5 && h>7.5 && abs(world.x)<3.){
       c=mix(c,vec3(.17,.135,.102)*(.52+speck)*(.45+brightness*sun),smoothstep(118.,123.,-world.z));
@@ -369,7 +356,7 @@ const fragment = /* glsl */ `
     }
     if(foliage<.5 && h>-.2 && n.y>.66){
       float crowns=noise(world.xz*.78+vec2(h*.32,t*.015))*.69+noise(p*6.)*.31;
-      c*=1.-sun*.56*smoothstep(.35,.68,crowns)*smoothstep(.38,1.3,h);
+      c*=1.-sun*.32*smoothstep(.35,.68,crowns)*smoothstep(.38,1.3,h);
     }
     if(submerged>.5){
       float caustics=caustic(world.xz+h*vec2(.38,.47));
@@ -419,9 +406,11 @@ const fragment = /* glsl */ `
 
 export function Islands({ runtime }: { runtime: GameRuntime }) {
   const group = useRef<Group>(null);
+  const preset = usePreset();
   const meshes = useMemo(() => {
-    const { obstacles, stone, trees } = plantsAndRocks();
+    const { obstacles, stone, trees, detail } = plantsAndRocks();
     const shared = {
+      canopy: { value: canopyMap(trees) },
       uPulse: { value: runtime.pulse },
       person: { value: runtime.playerPosition },
       bearing: { value: 0 },
@@ -437,22 +426,23 @@ export function Islands({ runtime }: { runtime: GameRuntime }) {
       submerged: { value: 0 },
     };
     const terrain = ground();
-    const parts = [terrain.geometry, stone, trees, vault()].map(
+    const parts = [terrain.geometry, stone, trees, vault(), detail].map(
       (geometry, i) => ({
         geometry,
         uniforms: {
           ...shared,
-          foliage: { value: Number(i === 2) },
+          foliage: { value: Number(i === 2 || i === 4) },
           rock: { value: Number(i === 1 || i === 3) },
           vault: { value: Number(i === 3) },
         },
       }),
     );
-    return { obstacles, parts, shared, terrain, trees };
+    return { obstacles, parts, shared, terrain, trees, detail };
   }, [runtime]);
   useLayoutEffect(() => {
     runtime.obstacles = meshes.obstacles;
     return () => {
+      meshes.shared.canopy.value.dispose();
       delete runtime.obstacles;
     };
   }, [runtime, meshes]);
@@ -471,6 +461,11 @@ export function Islands({ runtime }: { runtime: GameRuntime }) {
       runtime.underwater ? Infinity : meshes.terrain.exposed,
     );
     meshes.trees.setDrawRange(0, runtime.underwater ? 0 : Infinity);
+    const range = Math.hypot(camera.position.x, camera.position.z + 110);
+    meshes.detail.setDrawRange(
+      0,
+      !runtime.underwater && range < preset.gardenRange ? Infinity : 0,
+    );
     group.current!.visible =
       !runtime.underwater ||
       (camera.position.z < -7 &&
@@ -479,11 +474,12 @@ export function Islands({ runtime }: { runtime: GameRuntime }) {
   });
   return (
     <group ref={group}>
+      <Fireflies runtime={runtime} />
       {meshes.parts.map(({ geometry, uniforms }, i) => (
         <mesh key={i} geometry={geometry}>
           <shaderMaterial
             args={[{ uniforms }]}
-            vertexColors={i === 2}
+            vertexColors={!!uniforms.foliage.value}
             side={DoubleSide}
             vertexShader={vertex}
             fragmentShader={fragment}
