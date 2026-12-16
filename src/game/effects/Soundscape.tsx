@@ -26,6 +26,7 @@ class Soundscape {
   private start = -1;
   private crash = -10;
   private nextClick = 0;
+  private pulse = -10;
   private breath = 0;
   private stroke = 0;
   private foot = 0;
@@ -179,10 +180,22 @@ class Soundscape {
       (0.21 + 0.068 * r.waveScale);
     target(this.surface.frequency, r.underwater ? 580 : 11000, 0.09);
     const falls = Math.hypot(listener.x + 7.7, listener.z + 106.5);
-    target(this.spring.gain, 0.38 * (1 - MathUtils.smoothstep(falls, 2, 19)));
+    if (r.pulse.w > this.pulse) {
+      this.pulse = r.pulse.w;
+      this.chirp(524, 521, 0.031, 1.65, -0.43);
+      this.chirp(784, 782, 0.017, 2.3, 0.46, 0.21);
+      this.chirp(1048, 1045, 0.009, 1.8, -0.2, 0.54);
+    }
+    const cascade = Math.hypot(listener.x - 29, listener.z + 78);
+    target(
+      this.spring.gain,
+      0.38 * (1 - MathUtils.smoothstep(falls, 2, 19)) +
+        r.cave * (0.15 + 0.36 * (1 - MathUtils.smoothstep(cascade, 2, 16))),
+    );
     target(
       this.surf.gain,
-      (sea + 0.12 * r.surf.approach + 0.35 * r.surf.blend) *
+      (1 - 0.87 * r.cave) *
+        (sea + 0.12 * r.surf.approach + 0.35 * r.surf.blend) *
         (r.underwater ? 0.16 : 1) *
         (1 - 0.59 * MathUtils.smoothstep(r.landing.ground, 0, 8)),
     );
@@ -194,7 +207,10 @@ class Soundscape {
     }
     this.foot = foot;
     const shelter = Math.abs(listener.x) < 8 && Math.abs(listener.z + 68) < 10;
-    target(this.rain.gain, r.weather.rain * (shelter ? 0.032 : 0.111));
+    target(
+      this.rain.gain,
+      r.weather.rain * (1 - r.cave) * (shelter ? 0.032 : 0.111),
+    );
     if (r.weather.thunder > this.lastThunder) {
       this.lastThunder = r.weather.thunder;
       this.burst(86, 1.19, 3.1, -0.38, 0.22);

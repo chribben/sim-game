@@ -1,3 +1,4 @@
+import { caveLight } from './environment/grotto';
 import { useFrame } from '@react-three/fiber';
 import { MathUtils } from 'three';
 
@@ -27,7 +28,14 @@ export function RuntimeDriver({ runtime }: RuntimeDriverProps) {
       motion.matches,
     );
     const { x, z } = runtime.playerPosition;
-    const localScale = 1 - 0.73 * shelter(x, z);
+    runtime.cave = caveLight(x, z);
+    if (
+      runtime.cave > 0.45 &&
+      runtime.playerSpeed > 3 &&
+      runtime.time - runtime.pulse.w > 3.1
+    )
+      runtime.pulse.set(x, runtime.playerPosition.y, z, runtime.time);
+    const localScale = (1 - 0.73 * shelter(x, z)) * (1 - 0.93 * runtime.cave);
     runtime.waveScale = MathUtils.damp(
       runtime.waveScale,
       Math.min(

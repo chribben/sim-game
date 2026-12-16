@@ -15,7 +15,7 @@ export const subjects = [
   'Sea turtle',
   'Manta ray',
 ] as const;
-type Start = 'ocean' | 'island' | 'beach' | 'surf';
+type Start = 'ocean' | 'island' | 'beach' | 'surf' | 'reef';
 interface GameState {
   surfCue: SurfCue;
   rideMeters: number;

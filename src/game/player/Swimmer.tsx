@@ -1,3 +1,4 @@
+import { reefStart, ceiling, caveLight } from '../environment/grotto';
 import { BREAK_X, breakWeight, surfStartZ } from '../ocean/surfBreak';
 import { bodysurf, createSurf } from './bodysurf';
 import { touch } from '../input/touch';
@@ -85,15 +86,24 @@ export function Swimmer({ runtime }: SwimmerProps) {
     if (shouldReset) {
       lastResetVersion.current = resetVersion;
       initialized.current = true;
-      const startX = state.start === 'surf' ? BREAK_X : 0;
+      const startX =
+        state.start === 'reef'
+          ? reefStart.x
+          : state.start === 'surf'
+            ? BREAK_X
+            : 0;
       const startZ =
-        state.start === 'surf'
-          ? surfStartZ(runtime.time)
-          : state.start === 'beach'
-            ? beachStart
-            : state.start === 'island'
-              ? approach
-              : 0;
+        state.start === 'reef'
+          ? reefStart.z
+          : state.start === 'surf'
+            ? surfStartZ(runtime.time)
+            : state.start === 'beach'
+              ? beachStart
+              : state.start === 'island'
+                ? approach
+                : 0;
+      runtime.cave = 0;
+      runtime.pulse.w = -10;
       runtime.surf = createSurf();
       Object.assign(land, createLanding());
       scratch.rig.mode = 'Follow';
@@ -311,6 +321,8 @@ export function Swimmer({ runtime }: SwimmerProps) {
           bottom(runtime.playerPosition.x, runtime.playerPosition.z) + 2.25,
         );
       }
+      if (caveLight(pos.x, pos.z) > 0.35 && inArch(pos.x, pos.y, pos.z, 0.46))
+        pos.y = Math.min(pos.y, ceiling(pos.x, pos.z) - 0.46);
       if (land.upright > 0.94) pos.y = Math.max(pos.y, stood - 0.025);
     }
     root.visible = state.camera !== 'First person';
@@ -366,6 +378,9 @@ export function Swimmer({ runtime }: SwimmerProps) {
       .copy(runtime.playerPosition)
       .addScaledVector(scratch.cameraForward, 1.15);
     scratch.desiredTarget.y += 0.78 - dive * 0.68 - land.upright * 0.45;
+    // Look up as the passage opens so the vault is visible from the pool.
+    scratch.desiredTarget.y +=
+      0.57 * runtime.cave * (1 - dive) * (1 - land.upright);
     scratch.cameraTarget.lerp(
       scratch.desiredTarget,
       1 - Math.exp(-(6.4 + 5 * surf.blend) * delta),

@@ -1,3 +1,4 @@
+import { caveEdge, caveLight } from '../environment/grotto';
 import { MathUtils, Vector3 } from 'three';
 import { inArch, shore } from '../environment/coast';
 import type { LandObstacles } from '../environment/obstacles';
@@ -69,6 +70,12 @@ export function activityAt(
   return ground < 0.12 ? 'Wading' : 'Walking';
 }
 export function placeName(x: number, z: number, ground: number) {
+  if (caveLight(x, z) > 0.5) {
+    if (z > -64) return 'Blue passage';
+    return ground > -0.75 ? 'Moonlit strand' : 'Glow cavern';
+  }
+  if (Math.abs(x - 36) < 10 && z < -32 && z > -51 && caveEdge(x, z) < 6)
+    return 'East reef';
   if (Math.abs(x) < 4 && z < -119 && ground > 6) return 'North lookout';
   if (Math.abs(x + 7.7) < 4 && Math.abs(z + 105) < 7) return 'Spring falls';
   if (Math.abs(x) < 4 && z < -105 && ground > 1) return 'Palm trail';

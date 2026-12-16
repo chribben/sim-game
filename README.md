@@ -32,6 +32,23 @@ Swim straight ahead with W to reach the cave between the islands. Hold Shift to 
 - **Sun Cave** has two rock spans with daylight entering through the gap. Stay on the surface and swim straight through to the other side. The current view's location appears at the bottom right with the mouse released.
 - **Pearl Lagoon** is a shallow, sheltered bay. Swim toward the palms to see white sand and breaking waves, then look back through the cave. Press R to return to open water.
 
+## East reef
+
+Press **G** or choose **Menu → Reef**. Look for a shimmer of blue at the base of the cliffs. The glow is visible in daylight, too.
+
+<details>
+<summary>Directions to the hidden beach and screenshots</summary>
+
+[Jellyfish in Glow cavern](./previews/glow-cavern.jpg) · [Moonlit strand](./previews/moonlit-strand.jpg)
+
+From East reef, hold **C** or **Dive** until the depth reads **6 m**, then release. Swim straight ahead under the rock. Hold **Shift** or **Sprint** to send a pulse of light through the jellyfish and listen for the echo.
+
+Wait until the narrow passage opens into a wide chamber before holding **Space** or **Rise**. Swim between the waterfalls and walk onto the sand. Turn around for a view of both falls.
+
+To leave, swim back to the middle of the pool, dive to 6 m and follow the glowing passage out. You can also press **R** or choose **Reset** to return to open water.
+
+</details>
+
 ## From the beach to North lookout
 
 [Looking back down the trail](./previews/palm-trail.jpg) · [Diving at sunset](./previews/lookout-dive.jpg)
@@ -93,6 +110,7 @@ Then open `http://127.0.0.1:5173`.
 - Y steps through Auto, Clear, Shower and Storm. Auto brings a rain front across the islands and clears again over a 155-second cycle. Wind strengthens the open-water swell and the lagoon shelters the swimmer. Reduced motion suppresses lightning flashes.
 - I starts the swimmer at the island approach, facing the cave.
 - F starts the swimmer at Sunset break facing shore.
+- G starts the swimmer at East reef facing the cliffs.
 - B starts in Pearl Lagoon near the waterfall and the trail to North lookout.
 - H hides or restores the interface.
 - Escape releases the mouse.

@@ -272,6 +272,18 @@ export function Hud() {
           <button
             className="reset-button"
             type="button"
+            title="Start at East reef"
+            onClick={(event) => {
+              setOpen(false);
+              requestReset('reef');
+              event.currentTarget.blur();
+            }}
+          >
+            <kbd>G</kbd> Reef
+          </button>
+          <button
+            className="reset-button"
+            type="button"
             title="Start at the island approach"
             onClick={(e) => {
               setOpen(false);

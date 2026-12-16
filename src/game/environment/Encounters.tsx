@@ -132,7 +132,8 @@ function Animal({
     // A wildlife shot needs an unobstructed circuit, even if the player
     // stopped on the headland. Use the offshore pod when watching from land.
     const watching = useGameStore.getState().camera === 'Wildlife';
-    if (whale || watching) centre.z = Math.max(centre.z, -10);
+    if (whale || watching || (turtle && runtime.cave > 0.1))
+      centre.z = Math.max(centre.z, -10);
     track(species, id, t, centre, runtime, sample, group.position);
     track(species, id, t - 0.045, centre, runtime, sample, previous);
     track(species, id, t + 0.045, centre, runtime, sample, next);

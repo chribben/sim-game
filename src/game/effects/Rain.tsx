@@ -1,3 +1,4 @@
+import { caveLight } from '../environment/grotto';
 import { usePreset } from '../quality';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
@@ -24,9 +25,12 @@ export function Rain({ runtime }: { runtime: GameRuntime }) {
       },
     };
   }, [rain]);
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const { rain, gust } = runtime.weather;
-    ref.current!.visible = rain > 0.01 && !runtime.underwater;
+    ref.current!.visible =
+      rain > 0.01 &&
+      !runtime.underwater &&
+      caveLight(camera.position.x, camera.position.z) < 0.42;
     uniforms.t.value = runtime.time;
     uniforms.night.value = runtime.light.night;
     uniforms.rain.value = rain;

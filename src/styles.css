@@ -497,7 +497,13 @@ kbd {
 .game-actions .surf-button:hover {
   background: #428b8aa3;
 }
+.game-actions--travel {
+  grid-template-columns: 1fr 1.14fr 1.14fr 0.88fr;
+  gap: 4px;
+}
 .game-actions--travel .reset-button {
+  font-size: 9px;
+  letter-spacing: 0.03em;
   margin-top: 7px;
 }
 .game-actions .reset-button {

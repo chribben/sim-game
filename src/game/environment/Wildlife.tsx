@@ -157,8 +157,8 @@ function School({
   useFrame(({ camera }, dt) => {
     const close = near.current!,
       distant = far.current!;
-    close.visible = distant.visible = runtime.underwater;
-    if (!runtime.underwater) return;
+    close.visible = distant.visible = runtime.underwater && runtime.cave < 0.34;
+    if (!close.visible) return;
     const p = runtime.playerPosition;
     const t = runtime.time - runtime.encounterStart;
     const { centre, pose, diff, forward } = school;

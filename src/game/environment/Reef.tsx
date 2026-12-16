@@ -1,3 +1,4 @@
+import { caveLight } from './grotto';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import {
@@ -318,6 +319,7 @@ function Garden({
           if (sand > patch.y) {
             if (
               sand > -3 ||
+              caveLight(pose.position.x,pose.position.z) > .05 ||
               (Math.abs(pose.position.x) < 2.9 && pose.position.z > -83)
             )
               continue;

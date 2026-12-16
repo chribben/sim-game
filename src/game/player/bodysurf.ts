@@ -44,6 +44,7 @@ export function bodysurf(
   const { x, z } = r.playerPosition;
   const water =
     allowed &&
+    r.cave < 0.1 &&
     !r.depth &&
     !r.landing.flight &&
     !r.landing.plunge &&

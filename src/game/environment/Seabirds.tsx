@@ -156,7 +156,7 @@ export function Seabirds({ runtime }: { runtime: GameRuntime }) {
   }, []);
   useFrame(() => {
     const mesh = flock.current!;
-    mesh.visible = !runtime.underwater;
+    mesh.visible = !runtime.underwater && runtime.cave < 0.4;
     const prey = catchRef.current!;
     prey.visible = false;
     if (!mesh.visible) return;

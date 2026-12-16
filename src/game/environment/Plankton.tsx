@@ -27,10 +27,11 @@ export function Plankton({ runtime }: { runtime: GameRuntime }) {
     [],
   );
   useFrame(() => {
-    cloud.current!.visible = runtime.underwater || runtime.light.night > 0.1;
+    cloud.current!.visible =
+      runtime.underwater || runtime.light.night > 0.1 || runtime.cave > 0.1;
     uniforms.origin.value.copy(runtime.playerPosition);
     uniforms.time.value = runtime.time;
-    uniforms.night.value = runtime.light.night;
+    uniforms.night.value = Math.max(runtime.light.night, runtime.cave * 1.24);
     uniforms.speed.value = Math.min(
       1,
       Math.hypot(runtime.playerSpeed, runtime.playerVelocity.y) * 0.45,

@@ -1,3 +1,4 @@
+import { GlowCave } from './environment/GlowCave';
 import { lazy, Suspense, useMemo } from 'react';
 
 import { Spring } from './effects/Spring';
@@ -53,6 +54,7 @@ export function GameScene() {
       <Spring runtime={runtime} />
       <Skylight runtime={runtime} />
       <Islands runtime={runtime} />
+      <GlowCave runtime={runtime} />
       <Ocean runtime={runtime} />
       <SwimmerWake runtime={runtime} />
       <Buoys runtime={runtime} />

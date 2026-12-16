@@ -8,7 +8,8 @@ import {
   Group,
 } from 'three';
 import type { GameRuntime } from '../runtime';
-import { arches, coast, heights, shore, span } from './coast';
+import { caveEdge, caveShader, ceiling, pulseShader, clusters } from './grotto';
+import { arches, coast, exterior, heights, shore, span } from './coast';
 import { LandObstacles } from './obstacles';
 import { Loft } from './geometry';
 import { waterLight } from './underwaterLight';
@@ -49,8 +50,44 @@ function ground() {
   return { geometry: geo, exposed: indices.length };
 }
 
+// Two continuous skins enclose the rock above the hollow. At the
+// seaward lip they meet where the top plunges below the tunnel roof.
+function vault() {
+  const vertices: number[] = [],
+    indices: number[] = [];
+  const width = 91;
+  for (let j = 0; j <= 128; j++)
+    for (let i = 0; i < width; i++) {
+      const x = 18 + i * coast.step,
+        z = -96 + j * coast.step;
+      const top = shore(x, z, exterior),
+        lower = ceiling(x, z);
+      const k = vertices.length / 3,
+        prev = k - width * 2;
+      vertices.push(x, Math.max(top, lower), z, x, lower, z);
+      if (!i || !j || caveEdge(x - 0.2, z - 0.2) > 2.25 || z > -45) continue;
+      const corners = [k, k - 2, prev, prev - 2];
+      if (corners.every((n) => vertices[n * 3 + 1] === vertices[n * 3 + 4]))
+        continue;
+      for (const layer of [0, 1]) {
+        const a = prev - 2 + layer,
+          b = k - 2 + layer;
+        indices.push(a, b, a + 2, a + 2, b, b + 2);
+      }
+    }
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function plantsAndRocks() {
   const obstacles = new LandObstacles();
+  for (const [x, z, h] of clusters) {
+    const floor = shore(x, z);
+    if (floor + h > 0) obstacles.add(x, floor - 0.2, z, h * 0.32, h);
+  }
   let seed = 38127;
   function rand() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -172,12 +209,15 @@ export function plantsAndRocks() {
   for (let i = 0; i < 8700; i++) {
     const x = -95 + rand() * 165,
       z = -129 + rand() * 84;
-    const y = shore(x, z);
+    const y = shore(x, z, exterior);
     if (y < -1.6) continue;
     // Keep an open walking trail and a clear lip above the falls.
     if (z < -97 && Math.abs(x) < 2.32 + 0.46 * sin(z * 0.56)) continue;
     if (Math.abs(x + 7.7) < 1.9 && Math.abs(z + 109) < 1.9) continue;
-    const slope = Math.hypot(shore(x + 0.6, z) - y, shore(x, z + 0.6) - y);
+    const slope = Math.hypot(
+      shore(x + 0.6, z, exterior) - y,
+      shore(x, z + 0.6, exterior) - y,
+    );
     if (y > 1.3 && slope < 1.38 && rand() > 0.12) {
       const size = 0.47 + rand() * 1.2;
       if (y < 5.8 && slope < 0.49 && rand() < 0.114)
@@ -234,7 +274,7 @@ const vertex = /* glsl */ `
 
 const fragment = /* glsl */ `
   varying vec3 world,N,tint;
-  uniform float foliage,rock,submerged,cover;
+  uniform float foliage,rock,submerged,cover,vault;
   uniform vec3 person;
   uniform float bearing,stance;
   float limb(vec2 p,vec2 a,vec2 b,float width){
@@ -242,6 +282,8 @@ const fragment = /* glsl */ `
     float f=clamp(dot(p-a,d)/max(.001,dot(d,d)),0.,1.);
     return 1.-smoothstep(width*.66,width+.072,length(p-a-f*d));
   }
+  ${caveShader}
+  ${pulseShader}
   ${waterLight}
   ${skyPalette}
   float hash(vec2 p){
@@ -258,7 +300,7 @@ const fragment = /* glsl */ `
     vec3 ray=world-cameraPosition;
     float d=length(ray);
     ray/=d;
-    if(submerged>.5 && d>30.)discard;
+    if(submerged>.5 && d>30. && caveLight(world.xz)<.1)discard;
     if(submerged<.5 && world.y< -3.2)discard;
     vec3 n=normalize(N);
     if(dot(n,ray)>0.)n=-n;
@@ -342,6 +384,34 @@ const fragment = /* glsl */ `
       // depth where the island mesh is culled.
       c=mix(c,deepBackground(),smoothstep(.08,3.1,-h));
     }
+    float cave=caveLight(world.xz);
+    if(cave>0. && foliage<.5 && (vault<.5 || N.y<0. || dot(N,ray)>0.)){
+      vec2 uv=world.xz+h*vec2(.62,.27);
+      float vein=noise(uv*1.35+scatter*2.);
+      vec2 grainUV=mix(world.xy,world.zy,step(abs(n.z),abs(n.x)));
+      if(abs(n.y)>.68)grainUV=world.xz;
+      float fleck=noise(grainUV*11.4)*.58+noise(grainUV*32.1)*.42;
+      float beads=smoothstep(.76,1.04,fleck+.17*vein)*smoothstep(.42,.77,vein);
+      vec3 algae=mix(vec3(.006,.43,.95),vec3(.12,.98,.69),vein);
+      float pulse=.68+.32*cos(t*1.28+world.x*.76+world.z*.41);
+      float light=exp(-abs(h)*.38);
+      vec3 basalt=mix(vec3(.004,.003,.021),vec3(.025,.028,.12),scatter);
+      basalt*=.29+speck+light*.61;
+      basalt+=algae*bloomAt(world,t)*(.08+beads*4.);
+      basalt+=algae*(beads*(.27+1.6*pulse)+light*.065*vein);
+      basalt+=vec3(.018,.11,.21)*light*caustic(uv*.52)*(.4+scatter);
+      float sand=(1.-rock)*smoothstep(.68,.94,n.y)*smoothstep(-2.,.25,h);
+      basalt=mix(basalt,vec3(.14,.22,.33)*(.52+speck)+algae*beads,sand);
+      float purple=distance(world.xz,vec2(41.,-83.));
+      float blue=distance(world.xz,vec2(30.,-83.));
+      float base=min(purple,blue);
+      basalt*=.43+.57*smoothstep(.41,2.,base);
+      basalt+=(vec3(.28,.016,.64)*exp(-purple*.8)+vec3(.003,.39,.61)*exp(-blue*.76))*smoothstep(.8,1.74,base);
+      basalt+=vec3(.04,.44,.72)*exp(-abs(h-.08)*5.)*vein;
+      basalt+=vec3(.02,.22,.36)*exp(-distance(world,person)*.75);
+      basalt=mix(basalt,vec3(.005,.03,.095),smoothstep(5.,34.,d)*.84);
+      c=mix(c,basalt,cave);
+    }
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -352,6 +422,7 @@ export function Islands({ runtime }: { runtime: GameRuntime }) {
   const meshes = useMemo(() => {
     const { obstacles, stone, trees } = plantsAndRocks();
     const shared = {
+      uPulse: { value: runtime.pulse },
       person: { value: runtime.playerPosition },
       bearing: { value: 0 },
       stance: { value: 0 },
@@ -366,14 +437,17 @@ export function Islands({ runtime }: { runtime: GameRuntime }) {
       submerged: { value: 0 },
     };
     const terrain = ground();
-    const parts = [terrain.geometry, stone, trees].map((geometry, i) => ({
-      geometry,
-      uniforms: {
-        ...shared,
-        foliage: { value: Number(i === 2) },
-        rock: { value: Number(i === 1) },
-      },
-    }));
+    const parts = [terrain.geometry, stone, trees, vault()].map(
+      (geometry, i) => ({
+        geometry,
+        uniforms: {
+          ...shared,
+          foliage: { value: Number(i === 2) },
+          rock: { value: Number(i === 1 || i === 3) },
+          vault: { value: Number(i === 3) },
+        },
+      }),
+    );
     return { obstacles, parts, shared, terrain, trees };
   }, [runtime]);
   useLayoutEffect(() => {

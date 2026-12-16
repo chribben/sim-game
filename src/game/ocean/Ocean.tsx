@@ -99,6 +99,7 @@ export function Ocean({ runtime }: OceanProps) {
           uWaveCrestSharpness: { value: shaderWaveCrestSharpness },
           uWhale: { value: runtime.whaleProfile },
           uDolphin: { value: runtime.dolphins },
+          uPulse: { value: runtime.pulse },
           uRide: { value: new Vector3() },
           uPlayerPosition: { value: new Vector3() },
           uSunDirection: { value: runtime.light.direction },

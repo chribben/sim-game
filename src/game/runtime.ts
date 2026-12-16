@@ -16,6 +16,8 @@ export interface GameRuntime {
   manta: Vector3;
   weather: ReturnType<typeof createWeather>;
   light: ReturnType<typeof createLight>;
+  cave: number;
+  pulse: Vector4;
   depth: number;
   underwater: boolean;
   time: number;
@@ -43,6 +45,8 @@ export function createGameRuntime(): GameRuntime {
     manta: new Vector3(0, -100, 0),
     weather: createWeather(),
     light: createLight(),
+    cave: 0,
+    pulse: new Vector4(0, 0, 0, -10),
     depth: 0,
     underwater: false,
     time: 0,

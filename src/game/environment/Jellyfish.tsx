@@ -66,7 +66,7 @@ export function Jellyfish({ runtime }: { runtime: GameRuntime }) {
   );
   useFrame(() => {
     const group = mesh.current!;
-    group.visible = runtime.underwater;
+    group.visible = runtime.underwater && runtime.cave < 0.34;
     if (!group.visible) return;
     const t = runtime.time;
     const p = runtime.playerPosition;

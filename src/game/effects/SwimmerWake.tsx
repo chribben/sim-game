@@ -190,7 +190,10 @@ export function SwimmerWake({ runtime }: SwimmerWakeProps) {
       delta,
     );
     material.uniforms.uTime.value = runtime.time;
-    material.uniforms.uNight.value = runtime.light.night;
+    material.uniforms.uNight.value = Math.max(
+      runtime.light.night,
+      runtime.cave,
+    );
     material.uniforms.uIntensity.value = intensity.current;
   }, -44);
 

@@ -1,3 +1,4 @@
+import { caveShader, pulseShader } from '../environment/grotto';
 import { breakShader } from './surfBreak';
 import { coast } from '../environment/coast';
 import { skyPalette } from '../environment/light';
@@ -100,6 +101,16 @@ export const oceanFragmentShader = /* glsl */ `
   uniform float uWavePhases[${WAVE_COUNT}];
   uniform float uWaveCrestSharpness[${WAVE_COUNT}];
   uniform vec3 uPlayerPosition, uRide;
+  ${caveShader}
+  ${pulseShader}
+  // Project a vertical column of light onto the moving water.
+  float reflection(vec2 ray,vec2 origin,vec2 lamp){
+    vec2 d=lamp-origin;
+    float along=max(0.,dot(ray,d));
+    float off=length(d-along*ray);
+    return exp(-off*off/(.68+.19*along))/(1.+.11*along);
+  }
+
   uniform sampler2D uCoast;
   uniform float uRain,uCover,uFlash;
   varying float breaker;
@@ -480,6 +491,32 @@ export const oceanFragmentShader = /* glsl */ `
       color = mix(vec3(.004,.18,.24),through,windowLight);
       color *= (.48 + ripple*ripple*2.36)*(1.-.85*uNight);
       alpha = 1. - smoothstep(13.,38.,distanceToCamera);
+    }
+    float cave=caveLight(positionXZ)*smoothstep(59.,65.,-positionXZ.y);
+    if(cave>.001){
+      vec2 ray=normalize(reflectedDirection.xz+vec2(.0001));
+      float blue=reflection(ray,positionXZ,vec2(29.,-78.))
+                 +reflection(ray,positionXZ,vec2(43.5,-73.));
+      float violet=reflection(ray,positionXZ,vec2(41.,-83.))
+                 +reflection(ray,positionXZ,vec2(26.,-74.));
+      float glow=bloomAt(vWorldPosition,uTime);
+      float filaments=layeredNoise(positionXZ*2.7+waveDerivative*4.+uTime*.28);
+      vec3 pool=mix(vec3(.002,.015,.072),vec3(.008,.11,.21),glint);
+      pool+=(blue*vec3(.02,.88,1.35)+violet*vec3(.59,.08,1.))
+             *(.19+pow(glint,3.)*3.4);
+      float ring=min(length(positionXZ-vec2(29.,-78.)),length(positionXZ-vec2(43.5,-73.)));
+      pool+=vec3(.21,1.24,1.63)*exp(-.81*ring)*(1.+sin(13.*ring-6.*uTime)*.44);
+      pool+=vec3(.02,.73,1.18)*(foam*.65+(.24+glow*1.9+exp(-playerDistance*.55))*smoothstep(.49,.85,filaments));
+      if(!gl_FrontFacing)pool*=.65;
+      color=mix(color,pool,cave);
+      alpha=mix(alpha,.7+.21*fresnel,cave);
+    }
+    // A small bloom at the surface hints at the flooded entrance.
+    float clue=length((positionXZ-vec2(36.,-45.5))*vec2(.64,.42));
+    if(clue<4.){
+      float beacon=smoothstep(.61,.93,valueNoise(positionXZ*11.+waveDerivative*3.-uTime*.22));
+      float ripple=.7+.3*sin(6.*clue+uTime*2.);
+      color+=vec3(.003,.76,1.35)*exp(-clue*.97)*(.44+glint*glint+.9*ripple+beacon*3.);
     }
     gl_FragColor = vec4(color, alpha);
     #include <tonemapping_fragment>

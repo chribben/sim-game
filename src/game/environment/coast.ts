@@ -1,3 +1,4 @@
+import { caveEdge, caveFloor, ceiling, cliff } from './grotto';
 import { MathUtils } from 'three';
 
 const { sin, cos, max, min, abs, hypot } = Math;
@@ -111,13 +112,22 @@ function landscape() {
   const map = new Float32Array(width * rows);
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < width; i++) {
-      map[i + j * width] = elevation(left + i * step, north + j * step);
+      const x = left + i * step,
+        z = north + j * step;
+      map[i + j * width] = cliff(x, z, elevation(x, z));
     }
   return map;
 }
-export const heights = landscape();
+export const exterior = landscape();
+export const heights = exterior.map((h, i) =>
+  caveFloor(
+    coast.left + (i % coast.width) * coast.step,
+    coast.north + Math.floor(i / coast.width) * coast.step,
+    h,
+  ),
+);
 
-export function shore(x: number, z: number) {
+export function shore(x: number, z: number, map = heights) {
   const { left, north, step, width, rows } = coast;
   const u = (x - left) / step,
     v = (z - north) / step;
@@ -126,8 +136,8 @@ export function shore(x: number, z: number) {
     j = Math.floor(v),
     a = i + j * width;
   return MathUtils.lerp(
-    MathUtils.lerp(heights[a], heights[a + 1], u - i),
-    MathUtils.lerp(heights[a + width], heights[a + width + 1], u - i),
+    MathUtils.lerp(map[a], map[a + 1], u - i),
+    MathUtils.lerp(map[a + width], map[a + width + 1], u - i),
     v - j,
   );
 }
@@ -156,6 +166,11 @@ const rocks = arches.flatMap((a) =>
   })),
 );
 export function inArch(x: number, y: number, z: number, margin: number) {
+  if (caveEdge(x, z) < 1.6 + margin && z < -45 + margin) {
+    const roof = ceiling(x, z);
+    const top = shore(x, z, exterior);
+    if (top > roof && y > roof - margin && y < top + margin) return true;
+  }
   if (abs(x) > 17 || z > -42 || z < -82) return false;
   for (const s of rocks) {
     if (abs(z - s.z) > s.length + margin + 0.45) continue;
