@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { Points } from 'three';
+import { createOceanSample, sampleOcean } from '../ocean/waves';
 import type { GameRuntime } from '../runtime';
 
 const drops = 870;
@@ -22,6 +23,43 @@ export function Spray({ runtime }: { runtime: GameRuntime }) {
     }),
     [pool, runtime],
   );
+
+  const sample = useMemo(createOceanSample, []);
+  // A planing swimmer throws spray from both shoulders. Ordinary strokes
+  // leave a short trail of foam in the ocean shader instead.
+  useFrame(() => {
+    const surf = runtime.surf;
+    if (!surf.active || runtime.time < surf.sprayAt) return;
+    const surface = sampleOcean(
+      runtime.playerPosition.x,
+      runtime.playerPosition.z,
+      runtime.time,
+      runtime.waveScale,
+      sample,
+      runtime.swells,
+    );
+
+    surf.sprayAt = runtime.time + 0.095;
+    const forwardX = -Math.sin(runtime.playerYaw);
+    const forwardZ = -Math.cos(runtime.playerYaw);
+    for (const side of [-1, 1]) {
+      const i = runtime.impactIndex;
+      const power = 0.39 + 0.18 * Math.max(0, -side * surf.turn);
+      runtime.impacts[i].set(
+        runtime.playerPosition.x - forwardZ * side * 0.34,
+        runtime.playerPosition.z + forwardX * side * 0.34,
+        runtime.time,
+        power,
+      );
+      runtime.impactMotion[i].set(
+        runtime.playerVelocity.x,
+        runtime.playerVelocity.z,
+        surface.height + 0.08,
+        side * 0.56,
+      );
+      runtime.impactIndex = (i + 1) % runtime.impacts.length;
+    }
+  }, -44);
 
   useFrame(({ size, viewport }) => {
     uniforms.clockTime.value = runtime.time;

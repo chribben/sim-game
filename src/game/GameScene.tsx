@@ -12,7 +12,6 @@ import { Encounters } from './environment/Encounters';
 import { Wildlife } from './environment/Wildlife';
 import { Plankton } from './environment/Plankton';
 import { SkyDome } from './environment/SkyDome';
-import { SwimmerWake } from './effects/SwimmerWake';
 import { OceanAudio } from './effects/Soundscape';
 import { Rain } from './effects/Rain';
 import { LensWater } from './effects/LensWater';
@@ -56,7 +55,6 @@ export function GameScene() {
       <Islands runtime={runtime} />
       <GlowCave runtime={runtime} />
       <Ocean runtime={runtime} />
-      <SwimmerWake runtime={runtime} />
       <Buoys runtime={runtime} />
       <Swimmer runtime={runtime} />
     </>

@@ -3,6 +3,7 @@ import { breakShader } from './surfBreak';
 import { coast } from '../environment/coast';
 import { skyPalette } from '../environment/light';
 import { impactShader } from './impactWaves';
+import { wakeSamples } from './swimmerWake';
 import { WAVE_COUNT } from './waves';
 
 export const oceanVertexShader = /* glsl */ `
@@ -101,6 +102,8 @@ export const oceanFragmentShader = /* glsl */ `
   uniform float uWavePhases[${WAVE_COUNT}];
   uniform float uWaveCrestSharpness[${WAVE_COUNT}];
   uniform vec3 uPlayerPosition, uRide;
+  uniform bool uStirred;
+  uniform vec4 uStrokes[${wakeSamples}];
   ${caveShader}
   ${pulseShader}
   // Project a vertical column of light onto the moving water.
@@ -450,6 +453,32 @@ export const oceanFragmentShader = /* glsl */ `
     // submerged body readable. It closes at grazing angles, around foam, and
     // long before the horizon, keeping the water silhouette solid.
     float playerDistance = distance(positionXZ, uPlayerPosition.xz);
+    // Each stroke spreads and fades in world space. Shade the bubbles
+    // on the displaced water itself, including when a wave passes through.
+    if(gl_FrontFacing && uStirred && playerDistance<8.){
+      float churn=0.;
+      vec2 p=positionXZ+waveDerivative*.24+microDerivative*.44;
+      for(int i=0;i<${wakeSamples};i++){
+        vec4 stroke=uStrokes[i];
+        float age=stroke.z;
+        float radius=.53+.56*age;
+        vec2 delta=p-stroke.xy;
+        float weight=1.-smoothstep(.04,1.,dot(delta,delta)/(radius*radius));
+        float fade=smoothstep(0.,.09,age)*(1.-smoothstep(.12,1.,age));
+        churn=max(churn,weight*fade*stroke.w);
+      }
+      if(churn>0.){
+        vec2 flow=p-uTime*vec2(.13,.07);
+        float swirl=valueNoise(flow*5.4+foamNoise*2.);
+        float bubbles=valueNoise(flow*26.+swirl*2.7);
+        float froth=churn*smoothstep(.43,.88,.36*swirl+.64*bubbles);
+        foam=max(foam,froth*.58);
+        vec3 foamTint=mix(vec3(.74,.87,.91),vec3(.043,.115,.15),uNight);
+        color=mix(color,foamTint,froth*.44);
+        // Only a few disturbed plankton catch the light in open water.
+        color+=vec3(.002,.16,.24)*churn*uNight*smoothstep(.84,.99,bubbles);
+      }
+    }
     // Paint the planing wake on the displaced surface so the tail wraps
     // over the crest instead of floating above the back of the wave.
     if(uRide.z>.01 && playerDistance<8.){
@@ -470,7 +499,6 @@ export const oceanFragmentShader = /* glsl */ `
     transmissionWindow *= smoothstep(0.12, 0.43, facing);
     transmissionWindow *= 1.0 - horizonHaze;
     color *= .69+.31*smoothstep(.15,.83,playerDistance);
-    color += vec3(.005,.46,.77)*uNight*exp(-playerDistance*1.12)*foamNoise;
     float alpha = 1.0 - transmissionWindow * .42;
     alpha-=shoal*.164*smoothstep(.08,.51,facing);
     alpha*=1.-.44*smoothstep(-1.,.04,shelf)*smoothstep(.1,.7,facing);

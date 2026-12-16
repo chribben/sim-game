@@ -19,6 +19,7 @@ import {
 
 import { coast, heights } from '../environment/coast';
 import type { GameRuntime } from '../runtime';
+import { SwimmerWake } from './swimmerWake';
 import { oceanFragmentShader, oceanVertexShader } from './shaders';
 import {
   shaderWaveAmplitudes,
@@ -42,6 +43,7 @@ export function Ocean({ runtime }: OceanProps) {
   const { segments, refraction } = usePreset();
   const meshRef = useRef<Mesh>(null);
 
+  const wake = useMemo(() => new SwimmerWake(), []);
   const chart = useMemo(() => {
     // The swash height is only a few centimetres. A byte per sample
     // produces visible terraces in the sand and noisy slope estimates.
@@ -101,6 +103,8 @@ export function Ocean({ runtime }: OceanProps) {
           uDolphin: { value: runtime.dolphins },
           uPulse: { value: runtime.pulse },
           uRide: { value: new Vector3() },
+          uStrokes: { value: wake.samples },
+          uStirred: { value: false },
           uPlayerPosition: { value: new Vector3() },
           uSunDirection: { value: runtime.light.direction },
           uDay: { value: 0 },
@@ -109,7 +113,7 @@ export function Ocean({ runtime }: OceanProps) {
           uSurfaceColor: { value: new Color('#087f8f') },
         },
       }),
-    [runtime, chart],
+    [runtime, chart, wake],
   );
 
   useEffect(
@@ -142,6 +146,7 @@ export function Ocean({ runtime }: OceanProps) {
     material.uniforms.uDay.value = runtime.light.day;
     material.uniforms.uNight.value = runtime.light.night;
     material.uniforms.uWaveScale.value = runtime.waveScale;
+    material.uniforms.uStirred.value = wake.update(runtime);
     material.uniforms.uRide.value.set(
       -Math.sin(runtime.playerYaw),
       -Math.cos(runtime.playerYaw),
