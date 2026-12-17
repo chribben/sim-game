@@ -26,6 +26,7 @@ class Soundscape {
   private start = -1;
   private crash = -10;
   private nextClick = 0;
+  private ringHit = -100;
   private whistle = -100;
   private pulse = -10;
   private breath = 0;
@@ -234,7 +235,17 @@ class Soundscape {
       this.burst(86, 1.19, 3.1, -0.38, 0.22);
       this.burst(154, 0.49, 2.77, 0.17, 0.36, 0.25);
     }
-    target(this.deep.gain, r.underwater ? 0.53 : 0.082);
+    const flow = r.current;
+    target(
+      this.deep.gain,
+      r.underwater ? 0.53 + flow.blend * (0.35 + 0.24 * flow.boost) : 0.082,
+    );
+    if (flow.lastHit > this.ringHit) {
+      this.ringHit = flow.lastHit;
+      const note = 392 * 2 ** ([0, 2, 4, 7, 9][flow.hits - 1] / 12);
+      this.chirp(note, note * 1.01, 0.066, 0.58, 0);
+      this.chirp(note * 1.5, note * 1.5, 0.026, 0.64, 0.19, 0.075);
+    }
     const distance = Math.hypot(
       whale.x - listener.x,
       whale.z - listener.z,
@@ -254,7 +265,7 @@ class Soundscape {
         this.chirp(f, f * 1.59, 0.015, 0.082, Math.random() - 0.5, j * 0.063);
       }
     }
-    if (!r.underwater && now >= this.breath) {
+    if (!r.underwater && flow.cue !== 'air' && now >= this.breath) {
       this.burst(1390, 0.048, 1.08, -0.14, 0.33);
       this.burst(820, 0.056, 1.4, 0.15, 0.46, 1.31);
       this.breath = now + 4.4 - 0.31 * r.playerSpeed;
@@ -263,6 +274,7 @@ class Soundscape {
       r.landing.upright < 0.5 &&
       !r.landing.flight &&
       !r.surf.active &&
+      flow.blend < 0.1 &&
       r.playerSpeed > 0.36 &&
       now > this.stroke
     ) {

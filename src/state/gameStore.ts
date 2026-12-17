@@ -1,3 +1,4 @@
+import type { CurrentCue } from '../game/ocean/current';
 import type { SurfCue } from '../game/player/bodysurf';
 import { create } from 'zustand';
 
@@ -15,8 +16,11 @@ export const subjects = [
   'Sea turtle',
   'Manta ray',
 ] as const;
-type Start = 'ocean' | 'island' | 'beach' | 'surf' | 'reef';
+type Start = 'ocean' | 'island' | 'beach' | 'surf' | 'reef' | 'current';
 interface GameState {
+  currentCue: CurrentCue;
+  rings: number;
+  nextRing: number;
   guideCue: string;
   surfCue: SurfCue;
   rideMeters: number;
@@ -62,6 +66,9 @@ export const useGameStore = create<GameState>((set) => ({
   fov: 51,
   capture: 0,
   start: 'ocean',
+  currentCue: '',
+  rings: 0,
+  nextRing: 0,
   guideCue: '',
   surfCue: '',
   rideMeters: 0,

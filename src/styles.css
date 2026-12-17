@@ -487,7 +487,17 @@ kbd {
   flex: 0.8;
 }
 .game-actions--tools {
-  grid-template-columns: 1fr 1.1fr 1fr;
+  grid-template-columns: 1fr 1fr 1.12fr 1.12fr;
+  gap: 4px;
+}
+.game-actions--tools .reset-button {
+  font-size: 9px;
+  letter-spacing: 0.03em;
+}
+.game-actions--tools kbd {
+  padding: 0 3px;
+  min-width: 14px;
+  margin-right: 0;
 }
 .game-actions .surf-button {
   background: #428b8a5c;

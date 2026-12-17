@@ -14,6 +14,8 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { createOceanSample, sampleOcean } from '../ocean/waves';
 import type { GameRuntime } from '../runtime';
 import { guideDolphin } from './guide';
+import { channelX, mouthZ, runLength } from '../ocean/current';
+import { BREAK_X } from '../ocean/surfBreak';
 import { inArch, shore } from './coast';
 import { animalMaterial } from './animalMaterial';
 import {
@@ -135,9 +137,21 @@ function Animal({
     const watching = useGameStore.getState().camera === 'Wildlife';
     if (whale || watching || (turtle && runtime.cave > 0.1))
       centre.z = Math.max(centre.z, -10);
+    // Hold the pod offshore of the arches. Keep the companion in the
+    // channel alongside the swimmer through the slalom.
+    const channel =
+      smoothstep(centre.z, mouthZ - runLength - 12, mouthZ - runLength + 8) *
+      (1 - smoothstep(centre.z, mouthZ + 8, mouthZ + 30)) *
+      (1 - smoothstep(Math.abs(runtime.playerPosition.x - BREAK_X), 10, 34));
+    const trackX = centre.x;
+    if (channel > 0) {
+      const offset = whale ? 36 : turtle ? 21 : 25;
+      centre.x = lerp(centre.x, BREAK_X - offset, channel);
+    }
     track(species, id, t, centre, runtime, sample, group.position);
     track(species, id, t - 0.045, centre, runtime, sample, previous);
     track(species, id, t + 0.045, centre, runtime, sample, next);
+    centre.x = trackX;
     // One dolphin peels off to pace a moving swimmer. Filter the heading
     // independently of the camera so the player can look back at the pod.
     if (!whale && !turtle && id === 0) {
@@ -190,6 +204,26 @@ function Animal({
       path(group.position, 0);
       path(previous, -0.045);
       path(next, 0.045);
+      if (channel > 0 && !watching) {
+        const s = mouthZ - player.z;
+        const lane = player.x - channelX(s);
+        const pace = (p: Vector3, offset: number) => {
+          const ahead =
+            s +
+            2.7 +
+            Math.sin(t * 1.6) +
+            offset * Math.max(2, runtime.playerSpeed);
+          const side = 3.45 - 0.14 * lane;
+          const depth = player.y - 1.6 + 0.49 * sin(t * 2.7 + offset * 2.7);
+          p.lerp(
+            scratch.aim.set(channelX(ahead) + side, depth, mouthZ - ahead),
+            channel * smoothstep(runtime.depth, 3, 6),
+          );
+        };
+        pace(group.position, 0);
+        pace(previous, -0.045);
+        pace(next, 0.045);
+      }
     }
     let { yaw, pitch } = faceTravel(next.sub(previous));
     if (species === 'bottlenose-dolphin' && id === 0) {

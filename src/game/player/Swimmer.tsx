@@ -1,3 +1,12 @@
+import {
+  advanceCurrent,
+  createCurrent,
+  mouthZ,
+  channelDepth,
+  channelX,
+  inSpan,
+  riding,
+} from '../ocean/current';
 import { createGuide } from '../environment/guide';
 import { inWreck, wreck, wreckRange } from '../environment/wreck';
 import { reefStart, ceiling, caveLight } from '../environment/grotto';
@@ -88,14 +97,17 @@ export function Swimmer({ runtime }: SwimmerProps) {
     if (shouldReset) {
       lastResetVersion.current = resetVersion;
       initialized.current = true;
-      const startX =
-        state.start === 'reef'
+      const rush = state.start === 'current';
+      const startX = rush
+        ? BREAK_X
+        : state.start === 'reef'
           ? reefStart.x
           : state.start === 'surf'
             ? BREAK_X
             : 0;
-      const startZ =
-        state.start === 'reef'
+      const startZ = rush
+        ? mouthZ
+        : state.start === 'reef'
           ? reefStart.z
           : state.start === 'surf'
             ? surfStartZ(runtime.time)
@@ -107,6 +119,7 @@ export function Swimmer({ runtime }: SwimmerProps) {
       runtime.cave = 0;
       runtime.pulse.w = -10;
       runtime.surf = createSurf();
+      runtime.current = createCurrent();
       runtime.guide = createGuide();
       Object.assign(land, createLanding());
       scratch.rig.mode = 'Follow';
@@ -132,6 +145,18 @@ export function Swimmer({ runtime }: SwimmerProps) {
       runtime.playerPosition.y = surface.height - 0.08;
       camera.position.set(startX, surface.height + 1.75, startZ + 4.65);
       scratch.cameraTarget.set(startX, surface.height + 0.78, startZ - 1.15);
+      if (rush) {
+        runtime.depth = channelDepth(0);
+        runtime.playerPosition.y = -runtime.depth;
+        runtime.cameraPitch = -0.055;
+        runtime.cameraYaw = 0.235;
+        camera.position.set(startX + 0.7, 1.3 - runtime.depth, startZ + 4.1);
+        scratch.cameraTarget.set(
+          startX + 0.48,
+          0.45 - runtime.depth,
+          startZ - 2,
+        );
+      }
     }
 
     const keys = pressedKeys.current;
@@ -181,6 +206,13 @@ export function Swimmer({ runtime }: SwimmerProps) {
         delta,
       );
     }
+    // Look into the next bend rather than at the swimmer's lateral kick.
+    if (riding(runtime.current.cue) && control && !state.photo) {
+      const s = mouthZ - pos.z;
+      const yaw = Math.atan2(channelX(s + 12) - channelX(s), 12);
+      runtime.cameraYaw = dampAngle(runtime.cameraYaw, yaw, 4.6, delta);
+      runtime.cameraPitch = MathUtils.damp(runtime.cameraPitch, 0, 4, delta);
+    }
     scratch.cameraForward.set(
       Math.sin(runtime.cameraYaw),
       0,
@@ -208,61 +240,72 @@ export function Swimmer({ runtime }: SwimmerProps) {
     scratch.desiredVelocity.copy(scratch.movement).multiplyScalar(maxSpeed);
     const surf = runtime.surf;
     const diving = keys.has('KeyC') || touch.dive;
-    bodysurf(
+    const current = runtime.current;
+    const carried = advanceCurrent(
       runtime,
-      scratch.movement,
-      scratch.desiredVelocity,
-      sprinting,
-      control && !diving,
+      scratch.input.y,
+      scratch.input.x,
+      control && diving,
+      space,
       delta,
     );
     const moving = scratch.movement.lengthSq() > 0.0001;
-    const velocityBlend = 1 - Math.exp(-(moving ? 5.8 : 3.7) * delta);
-    runtime.playerVelocity.lerp(scratch.desiredVelocity, velocityBlend);
-
-    // Slide along the coast when one component of the stroke meets rock.
-
-    const nx = pos.x + vel.x * delta,
-      nz = pos.z + vel.z * delta;
     let hit = false;
-    if (land.flight > 0) {
-      land.flight += delta;
-      divePoint(land.launch, land.flight, pos);
-      const impact = sampleOcean(
-        pos.x,
-        pos.z,
-        runtime.time,
-        runtime.waveScale,
-        scratch.playerSample,
+    if (!carried) {
+      bodysurf(
+        runtime,
+        scratch.movement,
+        scratch.desiredVelocity,
+        sprinting || current.cue === 'land',
+        control && !diving,
+        delta,
       );
-      if (pos.y <= impact.height) {
-        hit = true;
-        land.flight = 0;
-        land.plunge = 0.84;
-        land.splash = runtime.time;
-        runtime.depth = 0.34;
-        runtime.swells.emit('dive', pos.x, pos.z, 0, runtime.time);
-        for (const side of [-1, 1]) {
-          const i = runtime.impactIndex;
-          runtime.impactMotion[i].set(0, -1, impact.height, 0.65 * side);
-          runtime.impacts[i].set(
-            pos.x + 0.15 * side,
-            pos.z,
-            runtime.time,
-            0.58,
-          );
-          runtime.impactIndex = (i + 1) % runtime.impacts.length;
+      const velocityBlend = 1 - Math.exp(-(moving ? 5.8 : 3.7) * delta);
+      runtime.playerVelocity.lerp(scratch.desiredVelocity, velocityBlend);
+
+      // Slide along the coast when one component of the stroke meets rock.
+
+      const nx = pos.x + vel.x * delta,
+        nz = pos.z + vel.z * delta;
+      if (land.flight > 0) {
+        land.flight += delta;
+        divePoint(land.launch, land.flight, pos);
+        const impact = sampleOcean(
+          pos.x,
+          pos.z,
+          runtime.time,
+          runtime.waveScale,
+          scratch.playerSample,
+        );
+        if (pos.y <= impact.height) {
+          hit = true;
+          land.flight = 0;
+          land.plunge = 0.84;
+          land.splash = runtime.time;
+          runtime.depth = 0.34;
+          runtime.swells.emit('dive', pos.x, pos.z, 0, runtime.time);
+          for (const side of [-1, 1]) {
+            const i = runtime.impactIndex;
+            runtime.impactMotion[i].set(0, -1, impact.height, 0.65 * side);
+            runtime.impacts[i].set(
+              pos.x + 0.15 * side,
+              pos.z,
+              runtime.time,
+              0.58,
+            );
+            runtime.impactIndex = (i + 1) % runtime.impacts.length;
+          }
         }
+        vel.x = 0;
+        vel.z = -4;
+        runtime.playerYaw = 0;
+      } else {
+        const { depth, obstacles } = runtime;
+        if (canStep(pos.x, pos.z, nx, pos.z, depth, obstacles)) pos.x = nx;
+        else vel.x = 0;
+        if (canStep(pos.x, pos.z, pos.x, nz, depth, obstacles)) pos.z = nz;
+        else vel.z = 0;
       }
-      vel.x = 0;
-      vel.z = -4;
-      runtime.playerYaw = 0;
-    } else {
-      const { depth, obstacles } = runtime;
-      if (canStep(pos.x, pos.z, nx, pos.z, depth, obstacles)) pos.x = nx;
-      else vel.x = 0;
-      if (canStep(pos.x, pos.z, pos.x, nz, depth, obstacles)) pos.z = nz;
-      else vel.z = 0;
     }
     if (surf.active) surf.distance += Math.hypot(vel.x, vel.z) * delta;
     const rideMeters = Math.floor(surf.distance);
@@ -270,12 +313,17 @@ export function Swimmer({ runtime }: SwimmerProps) {
     land.ready = !land.flight && canLaunch(pos.x, pos.z);
     land.activity = activityAt(pos.x, pos.z, land.ground, land.flight > 0);
     const location =
-      runtime.depth >= 9 && wreckRange(pos.x, pos.z) < 10
-        ? 'The Marigold'
-        : breakWeight(pos.x, pos.z) > 0.32
-          ? 'Sunset break'
-          : placeName(pos.x, pos.z, land.ground);
+      current.cue && current.cue !== 'land'
+        ? 'Blue Rush'
+        : runtime.depth >= 9 && wreckRange(pos.x, pos.z) < 10
+          ? 'The Marigold'
+          : breakWeight(pos.x, pos.z) > 0.32
+            ? 'Sunset break'
+            : placeName(pos.x, pos.z, land.ground);
     if (
+      current.nextRing !== state.nextRing ||
+      current.cue !== state.currentCue ||
+      current.hits !== state.rings ||
       surf.cue !== state.surfCue ||
       rideMeters !== state.rideMeters ||
       location !== state.location ||
@@ -283,6 +331,9 @@ export function Swimmer({ runtime }: SwimmerProps) {
       land.ready !== state.ledge
     )
       useGameStore.setState({
+        currentCue: current.cue,
+        nextRing: current.nextRing,
+        rings: current.hits,
         surfCue: surf.cue,
         rideMeters,
         location,
@@ -294,31 +345,34 @@ export function Swimmer({ runtime }: SwimmerProps) {
       runtime.playerVelocity.z,
     );
 
-    if (moving) {
-      const heading = surf.active ? vel : scratch.movement;
+    if (carried || moving) {
+      const heading = carried || surf.active ? vel : scratch.movement;
       const desiredYaw = movementYaw(heading.x, heading.z);
       runtime.playerYaw = dampAngle(runtime.playerYaw, desiredYaw, 8.2, delta);
     }
 
-    const vertical =
-      control && !land.flight ? Number(space) - Number(diving) : 0;
-    const sink = land.plunge * 6;
-    land.plunge = Math.max(0, land.plunge - delta);
-    const previousDepth = runtime.depth;
-    runtime.depth = MathUtils.clamp(
-      previousDepth +
-        (sink - (land.plunge > 0 ? 0 : vertical * maxSpeed)) * delta,
-      0,
-      depthLimit(runtime.playerPosition.x, runtime.playerPosition.z),
-    );
-    if (
-      inArch(pos.x, -runtime.depth, pos.z, 0.95) ||
-      inWreck(pos.x, -runtime.depth, pos.z, 0.95)
-    )
-      runtime.depth = previousDepth;
-    runtime.playerVelocity.y = delta
-      ? (previousDepth - runtime.depth) / delta
-      : 0;
+    if (!carried) {
+      const vertical =
+        control && !land.flight ? Number(space) - Number(diving) : 0;
+      const sink = land.plunge * 6;
+      land.plunge = Math.max(0, land.plunge - delta);
+      const previousDepth = runtime.depth;
+      runtime.depth = MathUtils.clamp(
+        previousDepth +
+          (sink - (land.plunge > 0 ? 0 : vertical * maxSpeed)) * delta,
+        0,
+        depthLimit(runtime.playerPosition.x, runtime.playerPosition.z),
+      );
+      if (
+        inSpan(pos.x, -runtime.depth, pos.z, 0.85) ||
+        inArch(pos.x, -runtime.depth, pos.z, 0.95) ||
+        inWreck(pos.x, -runtime.depth, pos.z, 0.95)
+      )
+        runtime.depth = previousDepth;
+      runtime.playerVelocity.y = delta
+        ? (previousDepth - runtime.depth) / delta
+        : 0;
+    }
     const dive = MathUtils.smoothstep(runtime.depth, 0, 1.65);
     const depth = Math.round(runtime.depth * 10) / 10;
     if (depth !== useGameStore.getState().depth)
@@ -335,7 +389,7 @@ export function Swimmer({ runtime }: SwimmerProps) {
     advanceGait(land, runtime.playerSpeed, delta, runtime.depth);
     const bob = land.walk * (0.02 - 0.026 * Math.cos(land.stride * 2));
     const stood = land.ground + 0.816 + bob;
-    if (!land.flight) {
+    if (!land.flight && !carried) {
       runtime.playerPosition.y = MathUtils.damp(
         runtime.playerPosition.y,
         MathUtils.lerp(
@@ -390,7 +444,9 @@ export function Swimmer({ runtime }: SwimmerProps) {
     );
     tilt.rotation.z = MathUtils.damp(
       tilt.rotation.z,
-      targetRoll * (1 - dive) * (1 - land.upright) - surf.turn * 0.46,
+      targetRoll * (1 - dive) * (1 - land.upright) -
+        surf.turn * 0.46 -
+        current.turn * 0.49,
       5.2,
       delta,
     );
@@ -412,13 +468,16 @@ export function Swimmer({ runtime }: SwimmerProps) {
     scratch.desiredTarget
       .copy(runtime.playerPosition)
       .addScaledVector(scratch.cameraForward, 1.15);
+    const rushBlend = current.blend;
+    const airborne = current.cue === 'air';
+    scratch.desiredTarget.y += rushBlend * (airborne ? 0.2 : 0.49);
     scratch.desiredTarget.y += 0.78 - dive * 0.68 - land.upright * 0.45;
     // Look up as the passage opens so the vault is visible from the pool.
     scratch.desiredTarget.y +=
       0.57 * runtime.cave * (1 - dive) * (1 - land.upright);
     scratch.cameraTarget.lerp(
       scratch.desiredTarget,
-      1 - Math.exp(-(6.4 + 5 * surf.blend) * delta),
+      1 - Math.exp(-(6.4 + 5 * surf.blend + 11 * rushBlend) * delta),
     );
 
     runtime.cameraPitch = MathUtils.clamp(
@@ -439,7 +498,10 @@ export function Swimmer({ runtime }: SwimmerProps) {
       .addScaledVector(scratch.cameraForward, -horizontalDistance)
       .addScaledVector(
         scratch.cameraRight,
-        dive * 1.65 + arc * 4.32 + surf.blend * 3.95,
+        dive * 1.65 * (1 - rushBlend) +
+          arc * 4.32 +
+          surf.blend * 3.95 +
+          (airborne ? 4.2 * MathUtils.smoothstep(pos.y, -4, 2) : 0),
       );
     scratch.desiredCamera.y +=
       0.91 +
@@ -491,7 +553,7 @@ export function Swimmer({ runtime }: SwimmerProps) {
     );
     camera.position.lerp(
       scratch.desiredCamera,
-      1 - Math.exp(-(4.7 + 7 * surf.blend) * delta),
+      1 - Math.exp(-(4.7 + 7 * surf.blend + 5 * rushBlend) * delta),
     );
 
     // Clamp after damping as well: during rapid wave-height changes the
@@ -536,6 +598,7 @@ export function Swimmer({ runtime }: SwimmerProps) {
         if (
           y < Math.max(bottom(x, z) + 1.4, shore(x, z) + 0.48) ||
           inArch(x, y, z, 0.42) ||
+          inSpan(x, y, z, 0.42) ||
           inWreck(x, y, z, 0.42)
         ) {
           camera.position

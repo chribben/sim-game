@@ -35,6 +35,7 @@ export class SwimmerWake {
     }
     if (
       r.time < this.next ||
+      r.current.cue === 'air' ||
       r.landing.flight ||
       r.landing.upright >= 0.5 ||
       r.depth >= 0.32 ||

@@ -37,6 +37,10 @@ export function useShortcuts() {
       if (ignoreKey(event) || event.repeat) return;
 
       const s = useGameStore.getState();
+      if (event.code === 'KeyJ') {
+        s.requestReset('current');
+        return;
+      }
       if (event.code === 'KeyG') {
         s.requestReset('reef');
         return;

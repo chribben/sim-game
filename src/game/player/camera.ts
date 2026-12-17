@@ -1,3 +1,4 @@
+import { inSpan } from '../ocean/current';
 import { inWreck } from '../environment/wreck';
 import { touch } from '../input/touch';
 import { type Camera, MathUtils, Vector3 } from 'three';
@@ -82,6 +83,7 @@ export function specialCamera(
     );
     if (
       !inArch(goal.x, goal.y, goal.z, 0.25) &&
+      !inSpan(goal.x,goal.y,goal.z,.25) &&
       !inWreck(goal.x, goal.y, goal.z, 0.25)
     )
       camera.position.copy(goal);

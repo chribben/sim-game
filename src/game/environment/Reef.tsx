@@ -1,3 +1,5 @@
+import { channelDepth, mouthZ, spans, spanPoint } from '../ocean/current';
+import { CurrentStream } from './CurrentStream';
 import { caveLight } from './grotto';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
@@ -26,8 +28,13 @@ const vertex = /* glsl */ `
   varying vec3 N;
   varying vec3 tint;
   void main(){
-    vec4 pos=modelMatrix*instanceMatrix*vec4(position,1.);
-    N=normalize(mat3(modelMatrix*instanceMatrix)*normal);
+    #ifdef USE_INSTANCING
+      vec4 pos=modelMatrix*instanceMatrix*vec4(position,1.);
+      N=normalize(mat3(modelMatrix*instanceMatrix)*normal);
+    #else
+      vec4 pos=vec4(position,1.);
+      N=normal;
+    #endif
     #ifdef SAND
       tint=vec3(1.);
     #else
@@ -244,6 +251,60 @@ function colony(kind: Colony) {
   return shape.geometry();
 }
 
+// The crowned section of each arch uses the same profile as the collision
+// test. Extend both legs into the seabed and dress the ledges with corals.
+function currentReef() {
+  const shape = new Loft();
+  const patches: Partial<Record<Colony, Patch[]>> = {};
+  const basalt = new Color('#274743');
+  for (const s of spans) {
+    const z = mouthZ - s;
+    shape.rings(100, 24, (u, a) => {
+      const angle = Math.max(0, Math.min(1, (u - 0.2) / 0.6)) * Math.PI;
+      const { x, y } = spanPoint(s, angle);
+      const drop = Math.max(0, Math.abs(u - 0.5) - 0.3) * 68;
+      const r =
+        1.01 +
+        0.12 * cos(5 * a + 11 * u) +
+        0.09 * sin(52 * u + 3 * a) +
+        0.11 * sin(83 * u + s) +
+        0.05 * sin(141 * u + 7 * a);
+      return [
+        [
+          x + cos(angle) * r * cos(a),
+          y - drop + sin(angle) * r * cos(a),
+          z + 1.4 * r * sin(a),
+        ],
+        basalt,
+      ];
+    });
+    for (let i = 0; i < 90; i++) {
+      const a = i * 2.4 + s;
+      const sign = i % 2 ? 1 : -1;
+      const angle =
+        i < 50
+          ? sign > 0
+            ? 0
+            : Math.PI
+          : Math.PI * (0.03 + (0.94 * (i - 50)) / 40);
+      const { x, y } = spanPoint(s, angle);
+      const kind = colonies[i % colonies.length];
+      const size = (0.82 + 0.42 * cos(i * 13.8)) * (i < 50 ? 1.45 : 0.74);
+      (patches[kind] ??= []).push({
+        x: x + cos(angle) * cos(a) * 1.03,
+        y:
+          i < 50
+            ? -channelDepth(s) - 1.9 - (i % 25) * 0.34
+            : y + sin(angle) * cos(a),
+        z: z + 1.5 * sin(a),
+        angle: a,
+        size,
+      });
+    }
+  }
+  return { stone: shape.geometry(), patches };
+}
+
 interface Patch {
   x: number;
   y: number;
@@ -284,11 +345,13 @@ type ReefUniforms = { t: { value: number }; night: { value: number } };
 function Garden({
   kind,
   patches,
+  fixed,
   uniforms,
   runtime,
 }: {
   kind: Colony;
   patches: Patch[];
+  fixed: Patch[];
   uniforms: ReefUniforms;
   runtime: GameRuntime;
 }) {
@@ -319,7 +382,7 @@ function Garden({
           if (sand > patch.y) {
             if (
               sand > -3 ||
-              caveLight(pose.position.x,pose.position.z) > .05 ||
+              caveLight(pose.position.x, pose.position.z) > 0.05 ||
               (Math.abs(pose.position.x) < 2.9 && pose.position.z > -83)
             )
               continue;
@@ -332,13 +395,21 @@ function Garden({
         }
       }
     }
+    for (const patch of fixed) {
+      pose.position.set(patch.x, patch.y, patch.z);
+      if (pose.position.distanceToSquared(last) > 30 * 30) continue;
+      pose.rotation.y = patch.angle;
+      pose.scale.setScalar(patch.size);
+      pose.updateMatrix();
+      mesh.current!.setMatrixAt(count++, pose.matrix);
+    }
     mesh.current!.count = count;
     mesh.current!.instanceMatrix.needsUpdate = true;
   });
   return (
     <instancedMesh
       ref={mesh}
-      args={[geometry, undefined, patches.length * 4]}
+      args={[geometry, undefined, patches.length * 4 + fixed.length]}
       frustumCulled={false}
     >
       <shaderMaterial
@@ -361,6 +432,7 @@ export function Reef({
   uniforms: ReefUniforms;
 }) {
   const terrain = useMemo(seabed, []);
+  const current = useMemo(currentReef, []);
   const patches = useMemo(reefLayout, []);
   const floor = useRef<InstancedMesh>(null);
   const pose = useMemo(() => new Object3D(), []);
@@ -398,12 +470,23 @@ export function Reef({
           fragmentShader={fragment}
         />
       </instancedMesh>
+      <mesh geometry={current.stone}>
+        <shaderMaterial
+          vertexColors
+          side={DoubleSide}
+          args={[{ uniforms }]}
+          vertexShader={vertex}
+          fragmentShader={fragment}
+        />
+      </mesh>
+      <CurrentStream runtime={runtime} />
       {colonies.map((kind) => (
         <Garden
           runtime={runtime}
           key={kind}
           kind={kind}
           patches={patches[kind]}
+          fixed={current.patches[kind] ?? []}
           uniforms={uniforms}
         />
       ))}

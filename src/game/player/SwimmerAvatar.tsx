@@ -145,7 +145,7 @@ export function SwimmerAvatar({ runtime }: SwimmerAvatarProps) {
     );
 
     const dive =
-      land.flight || land.plunge
+      land.flight || land.plunge || runtime.current.cue === 'air'
         ? 1
         : animation.dive
           ? Math.max(
@@ -155,7 +155,11 @@ export function SwimmerAvatar({ runtime }: SwimmerAvatarProps) {
           : 0;
     animation.dive?.setEffectiveWeight(dive);
     animation.dive?.setEffectiveTimeScale(
-      MathUtils.lerp(0.36 + normalizedSpeed * 1.27, 0.42, runtime.surf.blend),
+      MathUtils.lerp(
+        0.36 + normalizedSpeed * 1.27,
+        0.42,
+        Math.max(runtime.surf.blend, runtime.current.blend * 0.68),
+      ),
     );
     animation.crawl?.setEffectiveWeight(animation.crawlWeight * (1 - dive));
     animation.crawl?.setEffectiveTimeScale(0.67 + normalizedSpeed * 0.88);

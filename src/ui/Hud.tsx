@@ -1,3 +1,4 @@
+import { riding, rings } from '../game/ocean/current';
 import { TouchControls } from './TouchControls';
 import { levels, touchDevice, useQuality } from '../game/quality';
 import { useState, useMemo, type CSSProperties } from 'react';
@@ -39,6 +40,9 @@ export function Hud() {
     [waveHeight],
   );
 
+  const current = useGameStore((s) => s.currentCue);
+  const target = rings[useGameStore((s) => s.nextRing)];
+  const hits = useGameStore((s) => s.rings);
   const guide = useGameStore((s) => s.guideCue);
   const surf = useGameStore((s) => s.surfCue);
   const meters = useGameStore((s) => s.rideMeters);
@@ -71,18 +75,59 @@ export function Hud() {
       calm: 'Raise wave height to surf',
       finish: mobile ? 'Ride complete' : 'Ride complete · F to go again',
     }[surf];
-  const hint = surfHint || (!flying && !watching && guide);
+  const currentHint =
+    !flying &&
+    !watching &&
+    current &&
+    {
+      ready: mobile
+        ? 'Push forward to catch the current'
+        : 'W · Catch the current',
+      ride: target?.side
+        ? target.side < 0
+          ? mobile
+            ? 'Steer left · Dive to exit'
+            : 'A · Left ring · C to exit'
+          : mobile
+            ? 'Steer right · Dive to exit'
+            : 'D · Right ring · C to exit'
+        : mobile
+          ? 'Steer through rings · Dive to exit'
+          : 'A / D · Steer through gold rings · C to exit',
+      lift: mobile
+        ? 'Hold Rise for a higher launch'
+        : 'Hold Space for a higher launch',
+      air:
+        waveHeight < 0.43
+          ? 'Splashdown at Sunset break'
+          : mobile
+            ? 'Push forward to catch a wave'
+            : 'Hold W to catch the next wave',
+      land:
+        surf === 'calm'
+          ? 'Raise wave height to surf'
+          : mobile
+            ? 'Forward to surf · Menu to retry'
+            : 'Hold W to surf · J to retry',
+    }[current];
+  const hint =
+    (surf === 'ride' && surfHint) ||
+    currentHint ||
+    surfHint ||
+    (!flying && !watching && guide);
   const status = watching
     ? subjects[subject]
     : flying
       ? 'Free camera'
-      : surf === 'ride' || surf === 'finish'
-        ? `Bodysurfing · ${meters} m`
-        : activity !== 'Swimming'
-          ? activity
-          : depth
-            ? depth.toFixed(1) + ' m deep'
-            : 'Surface';
+      : current && current !== 'ready' && surf !== 'ride'
+        ? `${current === 'air' ? 'Launch' : current === 'land' ? 'Finish' : 'Rings'} · ${hits}/${rings.length}`
+        : surf === 'ride' || surf === 'finish'
+          ? `Bodysurfing · ${meters} m`
+          : activity !== 'Swimming'
+            ? activity
+            : depth
+              ? depth.toFixed(1) + ' m deep'
+              : 'Surface';
   return (
     <div
       className={
@@ -113,7 +158,7 @@ export function Hud() {
         </>
       )}
       <section
-        hidden={mobile ? !open : surf === 'ride'}
+        hidden={mobile ? !open : surf === 'ride' || riding(current)}
         className="sea-panel"
         aria-labelledby="sea-state-title"
       >
@@ -243,6 +288,18 @@ export function Hud() {
             }}
           >
             <kbd>F</kbd> Surf
+          </button>
+          <button
+            className="reset-button surf-button"
+            type="button"
+            title="Ride the Blue Rush current (J)"
+            onClick={(event) => {
+              setOpen(false);
+              requestReset('current');
+              event.currentTarget.blur();
+            }}
+          >
+            <kbd>J</kbd> Rush
           </button>
           <button
             className="reset-button"

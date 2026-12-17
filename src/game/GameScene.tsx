@@ -1,5 +1,6 @@
 import { GlowCave } from './environment/GlowCave';
-import { lazy, Suspense, useMemo } from 'react';
+import { useMemo } from 'react';
+import { Below } from './environment/Below';
 
 import { Spring } from './effects/Spring';
 import { Viewfinder } from './effects/Viewfinder';
@@ -21,10 +22,6 @@ import { Swimmer } from './player/Swimmer';
 import { createGameRuntime } from './runtime';
 import { RuntimeDriver } from './RuntimeDriver';
 
-const Below = lazy(() =>
-  import('./environment/Below').then(({ Below }) => ({ default: Below })),
-);
-
 export function GameScene() {
   const runtime = useMemo(() => createGameRuntime(), []);
 
@@ -44,9 +41,7 @@ export function GameScene() {
       <LensWater runtime={runtime} />
       <Encounters runtime={runtime} />
       <Wildlife runtime={runtime} />
-      <Suspense fallback={null}>
-        <Below runtime={runtime} />
-      </Suspense>
+      <Below runtime={runtime} />
       <Plankton runtime={runtime} />
       <Footprints runtime={runtime} />
       <Drips runtime={runtime} />

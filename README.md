@@ -21,6 +21,17 @@ Hold still underwater for a few seconds and the striped butterflyfish will come 
 
 </details>
 
+## Blue Rush
+
+[First arch](./previews/blue-rush.jpg) · [Through the sardines](./previews/rush-school.jpg) · [Five-ring launch](./previews/rush-launch.jpg)
+
+Press **J** or choose **Menu → Rush** to start 7 m underwater at the mouth of a 110 m current. Press **W** or push the stick forward to catch it. Once the flow takes over, you can let go of forward and concentrate on steering.
+
+- Use **A / D** or steer left and right with the stick. The first gold ring is straight ahead. The other four alternate left, right, left, right. Each ring gives you a burst of speed and adds height to your jump.
+- Hold **Space** or **Rise** when the current turns upward for an extra kick. A perfect run can launch you over 8 m above sea level.
+- Hold forward through splashdown to catch the next wave at Sunset break. Use the default wave height or higher for a reliable ride.
+- Press **C** or **Dive** underwater to leave the flow and explore the arches. Press **J** or choose **Rush** again for a fresh run.
+
 ## Bodysurfing
 
 [Carving at sunset](./previews/bodysurfing.jpg) · [Glowing wake at night](./previews/night-ride.jpg)
@@ -130,6 +141,7 @@ Then open `http://127.0.0.1:5173`.
 - T steps through Day, Sunset, Night and Cycle. Cycle completes a full day in three minutes of simulation time. Try swimming at night to see the glowing plankton.
 - Y steps through Auto, Clear, Shower and Storm. Auto brings a rain front across the islands and clears again over a 155-second cycle. Wind strengthens the open-water swell and the lagoon shelters the swimmer. Reduced motion suppresses lightning flashes.
 - I starts the swimmer at the island approach, facing the cave.
+- J starts the swimmer at Blue Rush for the underwater slalom and launch.
 - F starts the swimmer at Sunset break facing shore.
 - G starts the swimmer at East reef facing the cliffs.
 - B starts in Pearl Lagoon near the waterfall and the trail to North lookout.

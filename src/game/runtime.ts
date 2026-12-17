@@ -1,3 +1,4 @@
+import { createCurrent } from './ocean/current';
 import { createGuide } from './environment/guide';
 import { createSurf } from './player/bodysurf';
 import { Vector3, Vector4 } from 'three';
@@ -10,6 +11,7 @@ import { ImpactWaves } from './ocean/impactWaves';
 import { DEFAULT_WAVE_HEIGHT } from './ocean/waves';
 
 export interface GameRuntime {
+  current: ReturnType<typeof createCurrent>;
   guide: ReturnType<typeof createGuide>;
   obstacles?: LandObstacles;
   surf: ReturnType<typeof createSurf>;
@@ -41,6 +43,7 @@ export interface GameRuntime {
 
 export function createGameRuntime(): GameRuntime {
   return {
+    current: createCurrent(),
     guide: createGuide(),
     surf: createSurf(),
     landing: createLanding(),

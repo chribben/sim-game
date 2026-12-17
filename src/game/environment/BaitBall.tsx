@@ -1,3 +1,4 @@
+import { channelX, channelDepth, mouthZ } from '../ocean/current';
 import { usePreset } from '../quality';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
@@ -150,6 +151,16 @@ export function BaitBall({ runtime }: { runtime: GameRuntime }) {
       -5.94 + 0.54 * Math.sin(0.41 * t),
       -11.62 + 1.15 * Math.sin(0.36 * t),
     );
+    // Reuse the same shoal draw call between arches, far outside the
+    // opening encounter. The fish part around both swimmer and lens.
+    if (camera.position.z > 60) {
+      const school = camera.position.z > mouthZ - 53 ? 26 : 81;
+      group.position.set(
+        channelX(school),
+        -channelDepth(school),
+        mouthZ - school,
+      );
+    }
     group.visible = group.position.distanceToSquared(camera.position) < 34 * 34;
   });
   return (
