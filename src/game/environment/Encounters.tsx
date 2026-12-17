@@ -13,6 +13,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { createOceanSample, sampleOcean } from '../ocean/waves';
 import type { GameRuntime } from '../runtime';
+import { updatePip, befriend, saveMemory } from './pip';
 import { guideDolphin } from './guide';
 import { channelX, mouthZ, runLength } from '../ocean/current';
 import { BREAK_X } from '../ocean/surfBreak';
@@ -26,6 +27,7 @@ import {
   track,
   type Species,
 } from './cetacean';
+import { PipBubbles } from './PipBubbles';
 import { Spray } from '../effects/Spray';
 import { useGameStore } from '../../state/gameStore';
 
@@ -228,15 +230,50 @@ function Animal({
     let { yaw, pitch } = faceTravel(next.sub(previous));
     if (species === 'bottlenose-dolphin' && id === 0) {
       const state = useGameStore.getState();
-      const guideCue = guideDolphin(
+      const f = runtime.pip;
+      const previous = f.memory;
+      const playing = updatePip(
         runtime,
         Math.min(0.05, dt),
-        watching || state.camera === 'Free',
         group.position,
         yaw,
         pitch,
+        state.pipAction,
+        watching || state.camera === 'Free',
       );
-      if (runtime.guide.phase !== 'pod') {
+      const guideCue = playing
+        ? ''
+        : guideDolphin(
+            runtime,
+            Math.min(0.05, dt),
+            watching || state.camera === 'Free',
+            group.position,
+            yaw,
+            pitch,
+          );
+      if (runtime.guide.phase === 'found') befriend(runtime);
+      if (previous !== f.memory) saveMemory(f.memory);
+      const trust = f.memory.friend ? 3 : Math.floor(f.trust);
+      if (
+        state.pipAction ||
+        state.pipMode !== f.mode ||
+        state.pipAvailable !== f.available ||
+        state.pipMemory !== f.memory ||
+        state.pipCue !== f.cue ||
+        state.pipRace !== f.racing ||
+        state.pipTrust !== trust
+      ) {
+        useGameStore.setState({
+          pipAction: null,
+          pipMode: f.mode,
+          pipAvailable: f.available,
+          pipMemory: f.memory,
+          pipCue: f.cue,
+          pipRace: f.racing,
+          pipTrust: trust,
+        });
+      }
+      if (playing || runtime.guide.phase !== 'pod') {
         yaw = runtime.guide.yaw;
         pitch = runtime.guide.pitch;
       }
@@ -246,7 +283,9 @@ function Animal({
     const jump = adult
       ? smoothstep(age, -3.3, -2.16) * (1 - smoothstep(age, 2.38, 4.52))
       : 0;
-    const roll = (turtle ? 0.064 : 0.14) * sin(t * 0.72 + id);
+    const roll =
+      (turtle ? 0.064 : 0.14) * sin(t * 0.72 + id) +
+      (!whale && !turtle && id === 0 ? runtime.pip.roll : 0);
     group.rotation.set(
       lerp(roll, pose.roll, jump),
       yaw,
@@ -457,6 +496,7 @@ export function Encounters({ runtime }: { runtime: GameRuntime }) {
           />
         ))}
       </Suspense>
+      <PipBubbles runtime={runtime} />
       <Spray runtime={runtime} />
     </>
   );

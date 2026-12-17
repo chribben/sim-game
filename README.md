@@ -4,6 +4,18 @@ A WebGL 2 ocean-swimming study built with React, React Three Fiber, Blender, and
 
 Swell opens at sunset. Watch the dolphins leap, then wait about seven seconds for the humpback to breach. The wave-aware camera follows the swimmer through the surface and over the reef. The swimmer blends float, crawl and dolphin kick animations.
 
+## Meet Pip
+
+[Pip's greeting](./previews/pip.jpg) · [Playing tag](./previews/pip-tag.jpg) · [Racing through the reef](./previews/pip-race.jpg) · [Sunset leap](./previews/pip-duet.jpg)
+
+Press **K** or tap **Whistle** in the opening waters. Listen for an answering whistle, then float or swim gently until all three hearts fill. Sprinting makes Pip shy. Following the dolphin to the Marigold also earns trust. Once you're friends, Pip remembers you and responds faster to **Call Pip**.
+
+- **L · Tag**. Chase Pip in the direction of the arrow. Get within 2 m while swimming to switch roles. Sprint away and keep clear for five seconds. A sharp turn lets Pip cut the corner.
+- **O · Race**. Travel together to Blue Rush. Push forward to start. Steer through gold rings to beat Pip to the updraft. Pip jumps beside you at the finish. Hold **Space** or **Rise** for a bigger jump. Try **Rematch** for another run.
+- **K · Bye** lets Pip return to the pod. During a game, **K** ends the challenge. **R** returns you to the opening swim.
+
+On touchscreens use the buttons beside Pip's name. Friendship and wins are saved in this browser when local storage is available. You can still follow the original wreck tour by waiting at the start without whistling.
+
 ## Follow the dolphin
 
 Press **R** or choose **Reset** and float through the humpback's splash. Stay near the starting point for a few more seconds. One dolphin will peel away from the pod and swim over to you. Turn on sound with **M** or **Sound** to hear its whistle.
@@ -141,6 +153,7 @@ Then open `http://127.0.0.1:5173`.
 - T steps through Day, Sunset, Night and Cycle. Cycle completes a full day in three minutes of simulation time. Try swimming at night to see the glowing plankton.
 - Y steps through Auto, Clear, Shower and Storm. Auto brings a rain front across the islands and clears again over a 155-second cycle. Wind strengthens the open-water swell and the lagoon shelters the swimmer. Reduced motion suppresses lightning flashes.
 - I starts the swimmer at the island approach, facing the cave.
+- K whistles for Pip or ends a visit. Once Pip trusts you, L starts tag and O starts a race.
 - J starts the swimmer at Blue Rush for the underwater slalom and launch.
 - F starts the swimmer at Sunset break facing shore.
 - G starts the swimmer at East reef facing the cliffs.

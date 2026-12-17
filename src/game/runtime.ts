@@ -1,3 +1,4 @@
+import { createPip } from './environment/pip';
 import { createCurrent } from './ocean/current';
 import { createGuide } from './environment/guide';
 import { createSurf } from './player/bodysurf';
@@ -11,6 +12,7 @@ import { ImpactWaves } from './ocean/impactWaves';
 import { DEFAULT_WAVE_HEIGHT } from './ocean/waves';
 
 export interface GameRuntime {
+  pip: ReturnType<typeof createPip>;
   current: ReturnType<typeof createCurrent>;
   guide: ReturnType<typeof createGuide>;
   obstacles?: LandObstacles;
@@ -43,6 +45,7 @@ export interface GameRuntime {
 
 export function createGameRuntime(): GameRuntime {
   return {
+    pip: createPip(),
     current: createCurrent(),
     guide: createGuide(),
     surf: createSurf(),

@@ -37,6 +37,9 @@ export function useShortcuts() {
       if (ignoreKey(event) || event.repeat) return;
 
       const s = useGameStore.getState();
+      if (event.code === 'KeyK') return s.play('whistle');
+      if (event.code === 'KeyL') return s.play('tag');
+      if (event.code === 'KeyO') return s.play('race');
       if (event.code === 'KeyJ') {
         s.requestReset('current');
         return;

@@ -7,6 +7,7 @@ import {
   inSpan,
   riding,
 } from '../ocean/current';
+import { createPip } from '../environment/pip';
 import { createGuide } from '../environment/guide';
 import { inWreck, wreck, wreckRange } from '../environment/wreck';
 import { reefStart, ceiling, caveLight } from '../environment/grotto';
@@ -97,7 +98,7 @@ export function Swimmer({ runtime }: SwimmerProps) {
     if (shouldReset) {
       lastResetVersion.current = resetVersion;
       initialized.current = true;
-      const rush = state.start === 'current';
+      const rush = state.start === 'current' || state.start === 'race';
       const startX = rush
         ? BREAK_X
         : state.start === 'reef'
@@ -121,6 +122,7 @@ export function Swimmer({ runtime }: SwimmerProps) {
       runtime.surf = createSurf();
       runtime.current = createCurrent();
       runtime.guide = createGuide();
+      runtime.pip = createPip(runtime.pip.memory, state.start === 'race');
       Object.assign(land, createLanding());
       scratch.rig.mode = 'Follow';
       runtime.playerPosition.set(startX, 0, startZ);
@@ -256,7 +258,10 @@ export function Swimmer({ runtime }: SwimmerProps) {
         runtime,
         scratch.movement,
         scratch.desiredVelocity,
-        sprinting || current.cue === 'land',
+        (sprinting &&
+          runtime.pip.mode !== 'chase' &&
+          runtime.pip.mode !== 'escape') ||
+          current.cue === 'land',
         control && !diving,
         delta,
       );

@@ -1,3 +1,4 @@
+import type { Pip, PipAction, Memory } from '../game/environment/pip';
 import type { CurrentCue } from '../game/ocean/current';
 import type { SurfCue } from '../game/player/bodysurf';
 import { create } from 'zustand';
@@ -16,8 +17,17 @@ export const subjects = [
   'Sea turtle',
   'Manta ray',
 ] as const;
-type Start = 'ocean' | 'island' | 'beach' | 'surf' | 'reef' | 'current';
+type Start =
+  'ocean' | 'island' | 'beach' | 'surf' | 'reef' | 'current' | 'race';
 interface GameState {
+  pipMode: Pip['mode'];
+  pipAvailable: boolean;
+  pipMemory: Memory;
+  pipCue: string;
+  pipRace: boolean;
+  pipAction: PipAction | null;
+  pipTrust: number;
+  play: (action: PipAction) => void;
   currentCue: CurrentCue;
   rings: number;
   nextRing: number;
@@ -55,6 +65,30 @@ interface GameState {
 }
 
 export const useGameStore = create<GameState>((set) => ({
+  pipMode: 'away',
+  pipAvailable: false,
+  pipMemory: { friend: false, tags: 0, races: 0 },
+  pipCue: '',
+  pipRace: false,
+  pipAction: null,
+  pipTrust: 0,
+  play: (action) => {
+    const state = useGameStore.getState();
+    if (state.photo || state.camera === 'Wildlife' || state.camera === 'Free')
+      return;
+    if (action === 'race') {
+      if (
+        state.pipMemory.friend &&
+        (state.pipMode === 'friend' || state.pipMode === 'result')
+      )
+        state.requestReset('race');
+      return;
+    }
+    set({
+      pipAction: action,
+      sound: state.sound === 'ready' ? 'on' : state.sound,
+    });
+  },
   activity: 'Swimming',
   ledge: false,
   camera: 'Follow',
@@ -96,6 +130,11 @@ export const useGameStore = create<GameState>((set) => ({
   requestReset: (start = 'ocean') =>
     set((state) => ({
       start,
+      pipAction: null,
+      pipMode: 'away',
+      pipCue: '',
+      pipRace: start === 'race',
+      pipAvailable: false,
       photo: false,
       camera: 'Follow',
       guideCue: '',

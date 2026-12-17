@@ -1,4 +1,5 @@
 import { riding, rings } from '../game/ocean/current';
+import { PipControls } from './PipControls';
 import { TouchControls } from './TouchControls';
 import { levels, touchDevice, useQuality } from '../game/quality';
 import { useState, useMemo, type CSSProperties } from 'react';
@@ -43,6 +44,9 @@ export function Hud() {
   const current = useGameStore((s) => s.currentCue);
   const target = rings[useGameStore((s) => s.nextRing)];
   const hits = useGameStore((s) => s.rings);
+  const pip = useGameStore((s) => s.pipMode);
+  const racing = useGameStore((s) => s.pipRace);
+  const pipCue = useGameStore((s) => s.pipCue);
   const guide = useGameStore((s) => s.guideCue);
   const surf = useGameStore((s) => s.surfCue);
   const meters = useGameStore((s) => s.rideMeters);
@@ -111,6 +115,7 @@ export function Hud() {
             : 'Hold W to surf · J to retry',
     }[current];
   const hint =
+    (!watching && !flying && !racing && pipCue) ||
     (surf === 'ride' && surfHint) ||
     currentHint ||
     surfHint ||
@@ -140,6 +145,7 @@ export function Hud() {
         <span className="brand__edition">{status}</span>
       </header>
 
+      {!flying && !watching && (!mobile || !open) && <PipControls />}
       {mobile && (
         <>
           <button
@@ -158,7 +164,9 @@ export function Hud() {
         </>
       )}
       <section
-        hidden={mobile ? !open : surf === 'ride' || riding(current)}
+        hidden={
+          mobile ? !open : surf === 'ride' || riding(current) || pip !== 'away'
+        }
         className="sea-panel"
         aria-labelledby="sea-state-title"
       >
@@ -387,6 +395,7 @@ export function Hud() {
         {ready
           ? 'Space · Dive from North lookout'
           : hint ||
+            (pip === 'friend' ? 'Swim together or choose a game' : '') ||
             (watching
               ? 'Mouse to orbit · N for next animal'
               : flying

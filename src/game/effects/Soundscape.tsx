@@ -27,6 +27,7 @@ class Soundscape {
   private crash = -10;
   private nextClick = 0;
   private ringHit = -100;
+  private playerCall = -100;
   private whistle = -100;
   private pulse = -10;
   private breath = 0;
@@ -286,6 +287,11 @@ class Soundscape {
         0.06,
       );
       this.stroke = now + 0.62 - 0.049 * r.playerSpeed;
+    }
+    if (r.pip.whistle > this.playerCall) {
+      this.playerCall = r.pip.whistle;
+      this.chirp(840, 1320, 0.046, 0.2, 0);
+      this.chirp(1320, 1040, 0.035, 0.16, 0, 0.19);
     }
     if (r.guide.call > this.whistle) {
       this.whistle = r.guide.call;
