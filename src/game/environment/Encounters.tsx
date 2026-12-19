@@ -2,7 +2,10 @@ import { useFrame, useLoader } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import {
   Bone,
+  Frustum,
   Group,
+  Matrix4,
+  Sphere,
   MathUtils,
   MeshStandardMaterial,
   Quaternion,
@@ -64,10 +67,12 @@ const dolphinStations = [0.26, 0, -0.26];
 const dolphinFanWidths = [0.34, 0.6, 0.42];
 
 function Animal({
+  frustum,
   runtime,
   species,
   id,
 }: {
+  frustum: Frustum;
   runtime: GameRuntime;
   species: Species;
   id: number;
@@ -93,6 +98,7 @@ function Animal({
       : 2.7 - id * 0.23;
   const scratch = useMemo(
     () => ({
+      bounds: new Sphere(),
       centre: new Vector3(),
       next: new Vector3(),
       previous: new Vector3(),
@@ -293,56 +299,64 @@ function Animal({
       'YZX',
     );
 
-    const stroke = t * (whale ? 1.78 : turtle ? 2.16 : 6.71) + id * 2.15;
-    const glide = 0.74 + 0.26 * sin(t * 0.71 + id);
-    const flight = adult
-      ? pose.airborne
-      : smoothstep(group.position.y, -1.7, 0.1);
-    const effort = adult ? pose.effort : 0;
-    if (!turtle) {
-      // A propulsive wave travels down the caudal spine. The tail remains
-      // below the head on launch, then unfurls and trails the landing.
-      for (let i = 0; i < 5; i++) {
-        const sweep =
-          (0.065 + i * 0.023) * sin(stroke - i * 0.62) * glide * (1 - flight);
-        const drive = effort * (0.112 + i * 0.012) * sin(age * 4.6 - i * 0.61);
-        const arch =
-          flight * (whale ? 0.098 : 0.074) * cos(age * 2.25 - i * 0.34);
-        bend('Spine' + i, sweep + drive + arch, 0, -0.015 * (1 - flight));
-      }
-    } else {
-      bend('Neck', 0.09 + 0.056 * sin(stroke * 0.6), 0.04 * cos(stroke));
-    }
-    for (const [sign, side] of [
-      [-1, 'Left'],
-      [1, 'Right'],
-    ] as const) {
-      const phase = stroke + sign * 0.17;
-      if (turtle) {
-        bend(
-          side,
-          0.76 * sin(phase) * glide,
-          0.33 * cos(phase) * sign,
-          0.3 * sin(phase - 0.9) * sign,
-        );
-        bend(side + 'Tip', 0.38 * sin(phase - 0.9), 0, 0.19 * sign);
-        bend(side + 'Rear', 0.12 * sin(phase + 0.6));
-      } else {
-        bend(
-          side,
-          (whale ? 0.17 : 0.11) * sin(phase * 0.53) +
-            flight * (0.32 + 0.22 * sign),
-          sign * 0.1 * cos(phase * 0.48),
-          sign * 0.14 * effort,
-        );
-        bend(side + 'Tip', 0.11 * sin(phase * 0.53 - 0.72) - flight * 0.12);
-      }
-    }
-    skin?.update();
     const { x, y, z } = group.position;
     const seabed = shore(x, z);
     const clear = seabed < Math.min(-0.6, y - 0.26) && !inArch(x, y, z, 0.42);
-    group.visible = clear && (runtime.underwater || y > -length * 0.58 - 2.6);
+    // A full body length leaves room for fins, rolls and tail movement.
+    // Only skip rendering and posing. Surface contacts and AI must continue.
+    scratch.bounds.set(group.position, length);
+    group.visible =
+      clear &&
+      (runtime.underwater || y > -length * 0.58 - 2.6) &&
+      frustum.intersectsSphere(scratch.bounds);
+    if (group.visible) {
+      const stroke = t * (whale ? 1.78 : turtle ? 2.16 : 6.71) + id * 2.15;
+      const glide = 0.74 + 0.26 * sin(t * 0.71 + id);
+      const flight = adult
+        ? pose.airborne
+        : smoothstep(group.position.y, -1.7, 0.1);
+      const effort = adult ? pose.effort : 0;
+      if (!turtle) {
+        // A propulsive wave travels down the caudal spine. The tail remains
+        // below the head on launch, then unfurls and trails the landing.
+        for (let i = 0; i < 5; i++) {
+          const sweep =
+            (0.065 + i * 0.023) * sin(stroke - i * 0.62) * glide * (1 - flight);
+          const drive = effort * (0.112 + i * 0.012) * sin(age * 4.6 - i * 0.61);
+          const arch =
+            flight * (whale ? 0.098 : 0.074) * cos(age * 2.25 - i * 0.34);
+          bend('Spine' + i, sweep + drive + arch, 0, -0.015 * (1 - flight));
+        }
+      } else {
+        bend('Neck', 0.09 + 0.056 * sin(stroke * 0.6), 0.04 * cos(stroke));
+      }
+      for (const [sign, side] of [
+        [-1, 'Left'],
+        [1, 'Right'],
+      ] as const) {
+        const phase = stroke + sign * 0.17;
+        if (turtle) {
+          bend(
+            side,
+            0.76 * sin(phase) * glide,
+            0.33 * cos(phase) * sign,
+            0.3 * sin(phase - 0.9) * sign,
+          );
+          bend(side + 'Tip', 0.38 * sin(phase - 0.9), 0, 0.19 * sign);
+          bend(side + 'Rear', 0.12 * sin(phase + 0.6));
+        } else {
+          bend(
+            side,
+            (whale ? 0.17 : 0.11) * sin(phase * 0.53) +
+              flight * (0.32 + 0.22 * sign),
+            sign * 0.1 * cos(phase * 0.48),
+            sign * 0.14 * effort,
+          );
+          bend(side + 'Tip', 0.11 * sin(phase * 0.53 - 0.72) - flight * 0.12);
+        }
+      }
+      skin?.update();
+    }
     if (turtle) {
       runtime.turtles[id].copy(group.position);
       const breathing =
@@ -469,11 +483,21 @@ function Animal({
 }
 
 export function Encounters({ runtime }: { runtime: GameRuntime }) {
+  const frustum = useMemo(() => new Frustum(), []);
+  const projection = useMemo(() => new Matrix4(), []);
+  // After the swimmer positions the camera and before any animal updates.
+  useFrame(({ camera }) => {
+    camera.updateMatrixWorld();
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(projection);
+  }, -36);
+
   return (
     <>
       <Suspense fallback={null}>
         {[0, 1, 2].map((id) => (
           <Animal
+            frustum={frustum}
             key={id}
             id={id}
             species="bottlenose-dolphin"
@@ -483,12 +507,19 @@ export function Encounters({ runtime }: { runtime: GameRuntime }) {
       </Suspense>
       <Suspense fallback={null}>
         {[0, 1].map((id) => (
-          <Animal key={id} id={id} species="humpback-whale" runtime={runtime} />
+          <Animal
+            frustum={frustum}
+            key={id}
+            id={id}
+            species="humpback-whale"
+            runtime={runtime}
+          />
         ))}
       </Suspense>
       <Suspense fallback={null}>
         {[0, 1].map((id) => (
           <Animal
+            frustum={frustum}
             key={id}
             id={id}
             species="green-sea-turtle"

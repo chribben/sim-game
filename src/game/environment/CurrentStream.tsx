@@ -14,7 +14,7 @@ import { BREAK_X } from '../ocean/surfBreak';
 
 const bubbles = 2600,
   beads = 720;
-const { sin, cos } = Math;
+const { sin } = Math;
 const random = (i: number) =>
   MathUtils.euclideanModulo(sin(i * 47.57) * 17423.37, 1);
 
@@ -22,19 +22,33 @@ const random = (i: number) =>
 // boosts, breaking into a shower of droplets as the swimmer passes through.
 export function CurrentStream({ runtime }: { runtime: GameRuntime }) {
   const mesh = useRef<Points>(null);
-  const { positions, uniforms, seeds } = useMemo(
-    () => ({
-      positions: new Float32Array((bubbles + beads * rings.length) * 3),
-      uniforms: { pixels: { value: 0 }, t: { value: 0 } },
-      seeds: Array.from({ length: bubbles }, (_, i) => ({
-        s: random(i + 1) * (runLength + 6),
-        speed: 5.6 + random(i + 11) * 3,
-        angle: ((i % 7) * 2 * Math.PI) / 7 + 0.23 * random(i + 21),
-        radius: 1.9 + random(i + 81) ** 2 * 1.45,
-      })),
-    }),
-    [],
-  );
+  // Static seeds for stream particles and world-space centres for ring beads.
+  const { positions, radii, uniforms } = useMemo(() => {
+    const count = bubbles + beads * rings.length;
+    const positions = new Float32Array(count * 3);
+    const radii = new Float32Array(count);
+    for (let i = 0; i < bubbles; i++) {
+      positions[3 * i] = random(i + 1) * (runLength + 6);
+      positions[3 * i + 1] = 5.6 + random(i + 11) * 3;
+      positions[3 * i + 2] = ((i % 7) * 2 * Math.PI) / 7 + 0.23 * random(i + 21);
+      radii[i] = 1.9 + random(i + 81) ** 2 * 1.45;
+    }
+    rings.forEach((ring, index) => {
+      const centre = [channelX(ring.s) + ring.side, -channelDepth(ring.s), mouthZ - ring.s];
+      for (let j = 0; j < beads; j++) {
+        const i = bubbles + index * beads + j;
+        positions.set(centre, i * 3);
+        radii[i] = 0.063 + 0.043 * sin(j * 91.2) + (j % 5 === 0 ? 0.32 : 0);
+      }
+    });
+    const uniforms = {
+      pixels: { value: 0 },
+      t: { value: 0 },
+      lastRing: { value: -1 },
+      burst: { value: 0 },
+    };
+    return { positions, radii, uniforms };
+  }, []);
   useFrame(({ camera, size, viewport }) => {
     const cloud = mesh.current!;
     const eye = camera.position;
@@ -48,60 +62,50 @@ export function CurrentStream({ runtime }: { runtime: GameRuntime }) {
       flow = runtime.current;
     uniforms.pixels.value = size.height * viewport.dpr;
     uniforms.t.value = time;
-    for (let i = 0; i < bubbles; i++) {
-      const b = seeds[i];
-      const s = ((b.s + time * b.speed) % (runLength + 6)) - 3;
-      const lift = Math.max(0, s - runLength);
-      const a = b.angle + s * 0.14 - time * 0.85 + lift * 0.28;
-      positions[3 * i] = channelX(s) + cos(a) * b.radius;
-      positions[3 * i + 1] =
-        -channelDepth(s) + sin(a) * b.radius * 0.73 + lift * 1.65;
-      positions[3 * i + 2] = mouthZ - s;
-    }
-    for (const [index, ring] of rings.entries()) {
-      const x = channelX(ring.s) + ring.side,
-        y = -channelDepth(ring.s);
-      const age = time - flow.lastHit;
-      const burst = flow.lastRing === index && age < 1 ? age : 0;
-      for (let j = 0; j < beads; j++) {
-        const k = (bubbles + beads * index + j) * 3;
-        const a = j * 2.39996 + time * 0.76;
-        const swirl = a * 4 + time * 1.95 + (j % 3) * 2.094;
-        const width =
-          0.063 + 0.043 * sin(j * 91.2) + 0.32 * (j % 5 === 0 ? 1 : 0);
-        const r =
-          ringRadius +
-          width * cos(swirl) +
-          0.032 * sin(7 * a + time * 3) +
-          burst * (2 + sin(j * 3));
-        positions[k] = x + r * cos(a);
-        positions[k + 1] = y + r * sin(a) + burst * burst;
-        positions[k + 2] =
-          mouthZ - ring.s + width * sin(swirl) + burst * (2 * cos(j * 71) - 4);
-      }
-    }
-    cloud.geometry.attributes.position.needsUpdate = true;
+    uniforms.lastRing.value = flow.lastRing;
+    const age = time - flow.lastHit;
+    uniforms.burst.value = age >= 0 && age < 1 ? age : 0;
   });
   return (
     <points ref={mesh} frustumCulled={false} renderOrder={11}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        <bufferAttribute attach="attributes-radiusSeed" args={[radii, 1]} />
       </bufferGeometry>
       <shaderMaterial
         transparent
         depthWrite={false}
         args={[{ uniforms }]}
         vertexShader={`
-        uniform float t,pixels;
+        uniform float t,pixels,lastRing,burst;
+        attribute float radiusSeed;
         varying float alpha,gold,spark;
         void main(){
           float i=float(gl_VertexID);
           gold=step(${bubbles}.,i);
           float seed=fract(i*.31783);
           spark=.5+.5*sin(i*38.+t*4.);
-          vec4 mv=viewMatrix*vec4(position,1.);
+          vec3 p=position;
+          if (gold < .5) {
+            float s=mod(position.x+t*position.y,${runLength + 6}.0)-3.;
+            float lift=max(0.,s-${runLength}.0);
+            float a=position.z+s*.14-t*.85+lift*.28;
+            // Match channelX and channelDepth in ocean/current.ts.
+            float x=${BREAK_X}.0+4.2*sin(s*.111)*smoothstep(0.,18.,s)*(1.-smoothstep(84.,108.,s));
+            float depth=7.1+1.05*sin(s*.135)-1.4*smoothstep(99.,110.,s);
+            p=vec3(x+cos(a)*radiusSeed,-depth+sin(a)*radiusSeed*.73+lift*1.65,${mouthZ}.0-s);
+          } else {
+            float bead=i-${bubbles}.0;
+            float j=mod(bead,${beads}.0);
+            float hit=floor(bead/${beads}.0)==lastRing ? burst : 0.;
+            float a=j*2.39996+t*.76;
+            float swirl=a*4.+t*1.95+mod(j,3.)*2.094;
+            float r=${ringRadius}+radiusSeed*cos(swirl)+.032*sin(7.*a+t*3.)+hit*(2.+sin(j*3.));
+            p+=vec3(r*cos(a),r*sin(a)+hit*hit,radiusSeed*sin(swirl)+hit*(2.*cos(j*71.)-4.));
+          }
+          vec4 mv=viewMatrix*vec4(p,1.);
           float d=length(mv.xyz);
-          alpha=(1.-smoothstep(14.,29.,d))*smoothstep(.75,2.,d)*(1.-smoothstep(-2.,-.8,position.y));
+          alpha=(1.-smoothstep(14.,29.,d))*smoothstep(.75,2.,d)*(1.-smoothstep(-2.,-.8,p.y));
           gl_Position=projectionMatrix*mv;
           float width=mix(.023,.087,seed*seed)*(1.+gold*1.17);
           gl_PointSize=clamp(width*pixels/max(.1,-mv.z),1.2,46.);

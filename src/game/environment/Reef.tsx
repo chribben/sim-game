@@ -7,6 +7,7 @@ import {
   Color,
   DoubleSide,
   InstancedMesh,
+  Matrix4,
   Object3D,
   PlaneGeometry,
   Vector3,
@@ -357,54 +358,77 @@ function Garden({
 }) {
   const mesh = useRef<InstancedMesh>(null);
   const geometry = useMemo(() => colony(kind), [kind]);
-  const pose = useMemo(() => new Object3D(), []);
-  const forward = useMemo(() => new Vector3(), []);
-  const offset = useMemo(() => new Vector3(), []);
-  useFrame(({ camera }) => {
-    const last = camera.position;
-    if (!runtime.underwater) return;
-    forward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  const cache = useMemo(() => {
+    const pose = new Object3D();
+    const nearby: { position: Vector3; matrix: Matrix4; fixed: boolean }[] = [];
+    const centre = new Vector3(Infinity, 0, 0);
     let count = 0;
-    const x0 = Math.round(last.x / TILE) * TILE;
-    const z0 = Math.round(last.z / TILE) * TILE;
-    for (let dx = -TILE; dx <= TILE; dx += TILE) {
-      for (let dz = -TILE; dz <= TILE; dz += TILE) {
-        for (const patch of patches) {
-          pose.position.set(x0 + patch.x + dx, patch.y, z0 + patch.z + dz);
-          offset.subVectors(pose.position, last);
-          if (
-            offset.lengthSq() > 32 * 32 ||
-            offset.dot(forward) < 0.35 * offset.length() - 3
-          )
-            continue;
-          // The island sand sits above the offshore reef tile.
-          const sand = shore(pose.position.x, pose.position.z);
-          if (sand > patch.y) {
-            if (
-              sand > -3 ||
-              caveLight(pose.position.x, pose.position.z) > 0.05 ||
-              (Math.abs(pose.position.x) < 2.9 && pose.position.z > -83)
-            )
-              continue;
-            pose.position.y = sand - 0.1;
-          }
-          pose.rotation.y = patch.angle;
-          pose.scale.setScalar(patch.size);
-          pose.updateMatrix();
-          mesh.current!.setMatrixAt(count++, pose.matrix);
+    function add(patch: Patch, x: number, z: number, anchored: boolean) {
+      let y = patch.y;
+      if (!anchored) {
+        // The island sand sits above the offshore reef tile.
+        const sand = shore(x, z);
+        if (sand > y) {
+          if (sand > -3 || caveLight(x, z) > 0.05 || (Math.abs(x) < 2.9 && z > -83))
+            return;
+          y = sand - 0.1;
         }
       }
-    }
-    for (const patch of fixed) {
-      pose.position.set(patch.x, patch.y, patch.z);
-      if (pose.position.distanceToSquared(last) > 30 * 30) continue;
+      pose.position.set(x, y, z);
       pose.rotation.y = patch.angle;
       pose.scale.setScalar(patch.size);
       pose.updateMatrix();
-      mesh.current!.setMatrixAt(count++, pose.matrix);
+      const entry = nearby[count++] ??= {
+        position: new Vector3(), matrix: new Matrix4(), fixed: false,
+      };
+      entry.position.set(x, patch.y, z); // Preserve the original culling centre.
+      entry.matrix.copy(pose.matrix);
+      entry.fixed = anchored;
+    }
+    function refresh(eye: Vector3) {
+      // Four metres of padding keeps all visible patches in the pool between
+      // rebuilds, even across a tile boundary or during a quick camera turn.
+      if ((eye.x - centre.x) ** 2 + (eye.z - centre.z) ** 2 <= 4 ** 2) return count;
+      centre.copy(eye);
+      count = 0;
+      const x0 = Math.round(eye.x / TILE) * TILE;
+      const z0 = Math.round(eye.z / TILE) * TILE;
+      for (let dx = -TILE; dx <= TILE; dx += TILE) {
+        for (let dz = -TILE; dz <= TILE; dz += TILE) {
+          for (const patch of patches) {
+            const x = x0 + patch.x + dx, z = z0 + patch.z + dz;
+            if ((x - eye.x) ** 2 + (z - eye.z) ** 2 <= 36 ** 2)
+              add(patch, x, z, false);
+          }
+        }
+      }
+      for (const patch of fixed) add(patch, patch.x, patch.z, true);
+      return count;
+    }
+    return { nearby, refresh };
+  }, [patches, fixed]);
+  const forward = useMemo(() => new Vector3(), []);
+  const offset = useMemo(() => new Vector3(), []);
+  useFrame(({ camera }) => {
+    if (!runtime.underwater) return;
+    forward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    const total = cache.refresh(camera.position);
+    let count = 0;
+    for (let i = 0; i < total; i++) {
+      const entry = cache.nearby[i];
+      offset.subVectors(entry.position, camera.position);
+      if (entry.fixed ? offset.lengthSq() > 30 ** 2 :
+        offset.lengthSq() > 32 ** 2 || offset.dot(forward) < 0.35 * offset.length() - 3)
+        continue;
+      mesh.current!.setMatrixAt(count++, entry.matrix);
     }
     mesh.current!.count = count;
-    mesh.current!.instanceMatrix.needsUpdate = true;
+    const matrices = mesh.current!.instanceMatrix;
+    matrices.clearUpdateRanges();
+    if (count) {
+      matrices.addUpdateRange(0, count * 16);
+      matrices.needsUpdate = true;
+    }
   });
   return (
     <instancedMesh
