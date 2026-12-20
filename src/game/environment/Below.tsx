@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { BackSide, Color, Fog, Group, Mesh, Points, Vector3 } from 'three';
+import { TideDial } from './TideDial';
 import { Marigold } from './Marigold';
 import { Reef } from './Reef';
 import { waterLight } from './underwaterLight';
@@ -130,6 +131,7 @@ export function Below({ runtime }: { runtime: GameRuntime }) {
         />
       </mesh>
       <Reef runtime={runtime} uniforms={uniforms} />
+      <TideDial runtime={runtime} />
       <Marigold uniforms={uniforms} />
       <BaitBall runtime={runtime} />
       <Mantas runtime={runtime} />

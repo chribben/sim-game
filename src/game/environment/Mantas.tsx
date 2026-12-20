@@ -143,6 +143,11 @@ const fragment = /* glsl */ `
     float d=length(view);
     c=mix(c,vec3(.004,.124,.17),smoothstep(2.,24.,d));
     c*=depth*(1.-.88*night);
+    #ifdef MOONVEIL
+      float fleck=smoothstep(.88,.99,sin(world.x*17.+world.z*8.)*cos(world.z*12.-t));
+      float shine=.55+.45*sin(world.z*3.-t*1.7);
+      c+=smoothstep(.55,.9,night)*vec3(.31,.82,1.)*(.09+rim*.48+fleck*shine);
+    #endif
     // Both wingtips should blend into the water before the ray is culled.
     c=mix(c,oceanLight(-view/d),smoothstep(16.,23.,d));
     gl_FragColor=vec4(c,1.);
@@ -198,6 +203,7 @@ function Ray({ runtime, deep }: { runtime: GameRuntime; deep: boolean }) {
         args={[{ uniforms }]}
         vertexColors
         side={DoubleSide}
+        defines={deep ? {} : { MOONVEIL: 1 }}
         vertexShader={vertex}
         fragmentShader={fragment}
       />

@@ -37,6 +37,9 @@ export function useShortcuts() {
       if (ignoreKey(event) || event.repeat) return;
 
       const s = useGameStore.getState();
+      if (event.code === 'KeyQ' && !s.photo && !s.hidden)
+        return s.toggleJournal();
+      if (s.journal) return;
       if (event.code === 'KeyK') return s.play('whistle');
       if (event.code === 'KeyL') return s.play('tag');
       if (event.code === 'KeyO') return s.play('race');
@@ -119,7 +122,12 @@ export function useKeyboard() {
     const clearPressed = () => pressed.current.clear();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!isGameKey(event.code) || ignoreKey(event)) return;
+      if (
+        useGameStore.getState().journal ||
+        !isGameKey(event.code) ||
+        ignoreKey(event)
+      )
+        return;
       const arrow = event.code.startsWith('Arrow');
       if (arrow && isEditableTarget(event.target)) return;
       pressed.current.add(event.code);
@@ -137,6 +145,9 @@ export function useKeyboard() {
       }
     };
 
+    const unsubscribe = useGameStore.subscribe((s, prev) => {
+      if (s.journal && !prev.journal) clearPressed();
+    });
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', clearPressed);
@@ -144,6 +155,7 @@ export function useKeyboard() {
 
     return () => {
       window.removeEventListener('keydown', onKeyDown);
+      unsubscribe();
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', clearPressed);
       document.removeEventListener('visibilitychange', onVisibilityChange);

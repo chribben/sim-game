@@ -3,6 +3,7 @@ import { usePreset, useQuality, nextLevel, touchDevice } from './quality';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ACESFilmicToneMapping, SRGBColorSpace } from 'three';
 
+import { useGameStore } from '../state/gameStore';
 import { GameScene } from './GameScene';
 
 function AdaptiveQuality() {
@@ -30,9 +31,11 @@ function AdaptiveQuality() {
 }
 
 export function GameCanvas() {
+  const paused = useGameStore((s) => s.journal);
   const { dpr } = usePreset();
   return (
     <Canvas
+      frameloop={paused ? 'never' : 'always'}
       className="game-canvas"
       camera={{
         fov: 51,

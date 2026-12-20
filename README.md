@@ -4,6 +4,16 @@ A WebGL 2 ocean-swimming study built with React, React Three Fiber, Blender, and
 
 Swell opens at sunset. Watch the dolphins leap, then wait about seven seconds for the humpback to breach. The wave-aware camera follows the swimmer through the surface and over the reef. The swimmer blends float, crawl and dolphin kick animations.
 
+## Ocean Secrets
+
+[Ocean Journal](./previews/ocean-journal.jpg) · [The Tide Dial](./previews/tide-dial.jpg)
+
+Press **Q** or choose **Menu → Journal** to pause your swim and read six clues. Press **Q**, **Escape**, or **Back to swimming** to return. Click the ocean again to recapture the mouse.
+
+Explore as the swimmer. Each new find adds an illustrated stamp and a field note. Tap the discovery banner or open the journal to read it. You can visit the sites in any order. The clues include a deep dive below the sardines and a wildlife encounter that only appears at night.
+
+Discoveries survive resets and reloads in the same browser. When local storage is unavailable, the journal keeps your finds for the current session. Collect all six stamps to earn **Master explorer**.
+
 ## Swimming with Giants
 
 [Inside the wake](./previews/giants.jpg) · [Sunset breach](./previews/giants-breach.jpg)
@@ -162,6 +172,7 @@ Then open `http://127.0.0.1:5173`.
 - Y steps through Auto, Clear, Shower and Storm. Auto brings a rain front across the islands and clears again over a 155-second cycle. Wind strengthens the open-water swell and the lagoon shelters the swimmer. Reduced motion suppresses lightning flashes.
 - I starts the swimmer at the island approach, facing the cave.
 - K whistles for Pip or ends a visit. Once Pip trusts you, L starts tag and O starts a race.
+- Q opens or closes the Ocean Journal.
 - U starts Swimming with Giants beside the humpback pair.
 - J starts the swimmer at Blue Rush for the underwater slalom and launch.
 - F starts the swimmer at Sunset break facing shore.

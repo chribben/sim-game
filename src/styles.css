@@ -845,3 +845,170 @@ kbd {
 .giants-button kbd {
   margin-right: 6px;
 }
+
+.voyages {
+  display: grid;
+  grid-template-columns: 1.44fr 1fr;
+  gap: 4px;
+}
+.voyages .giants-button {
+  font-size: 9px;
+  letter-spacing: 0;
+  padding: 7px 1px;
+}
+.voyages kbd {
+  margin-right: 2px;
+  padding: 0 2px;
+  min-width: 12px;
+}
+.discovery {
+  position: absolute;
+  top: max(22px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  background: #052432ed;
+  border: 1px solid #8cdfcc82;
+  border-radius: 28px;
+  color: #fff;
+  padding: 10px 19px;
+  pointer-events: auto;
+  cursor: pointer;
+  font:
+    20px Georgia,
+    serif;
+  box-shadow: 0 8px 26px #00233440;
+  z-index: 4;
+  white-space: nowrap;
+}
+.discovery span,
+.journal small,
+.journal footer span {
+  font: 700 10px/1.5 system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.discovery span {
+  display: block;
+  color: #a0f4df;
+}
+.journal {
+  color: #183e44;
+  background: #f9f4e3;
+  width: min(820px, 94vw);
+  max-width: 94vw;
+  max-height: 90dvh;
+  border: 0;
+  padding: 0;
+  border-radius: 20px;
+  overscroll-behavior: contain;
+  box-shadow: 0 22px 90px #001c29a6;
+  pointer-events: auto;
+}
+.journal::backdrop {
+  background: #001826a3;
+  backdrop-filter: blur(5px);
+}
+.journal-page {
+  padding: clamp(18px, 4vw, 36px);
+  background: radial-gradient(ellipse at top right, #c6e8df77, transparent 58%);
+}
+.journal header,
+.journal footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.journal h2,
+.journal h3 {
+  font:
+    normal clamp(32px, 5vw, 46px)/1.07 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin: 4px 0;
+}
+.journal h3 {
+  font-size: 24px;
+  letter-spacing: -0.025em;
+}
+.journal p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 6px 0;
+  color: #465b59;
+}
+.journal small,
+.journal footer span {
+  color: #467269;
+}
+.journal ol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 0;
+  margin: 20px 0;
+  list-style: none;
+}
+.journal li {
+  padding: 16px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  border: 1px dashed #47696555;
+  border-radius: 13px;
+}
+.journal li.charted {
+  background: #dcece0;
+  border: 1px solid #55948466;
+}
+.journal svg {
+  width: 44px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: #879587;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  margin-top: 3px;
+}
+.journal .charted svg {
+  stroke: #00796e;
+  transform: rotate(-9deg);
+}
+.journal button {
+  border: 0;
+  background: #124e50;
+  color: white;
+  border-radius: 32px;
+  cursor: pointer;
+  padding: 12px 19px;
+  font-size: 14px;
+}
+.journal header button {
+  font-size: 26px;
+  padding: 0;
+  min-width: 44px;
+  height: 44px;
+}
+.journal button:hover {
+  background: #217469;
+}
+@media (max-width: 720px) {
+  .journal ol {
+    grid-template-columns: 1fr;
+  }
+  .journal li {
+    padding: 13px;
+    gap: 10px;
+  }
+  .journal footer span {
+    max-width: 105px;
+  }
+}
+@media (max-width: 1080px) {
+  .discovery {
+    top: 26%;
+    font-size: 17px;
+    padding: 7px 14px;
+  }
+}

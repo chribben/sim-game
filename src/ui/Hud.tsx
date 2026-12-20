@@ -1,4 +1,6 @@
+import { secrets } from '../game/environment/secrets';
 import { riding, rings } from '../game/ocean/current';
+import { Journal, DiscoveryNotice } from './Journal';
 import { PipControls } from './PipControls';
 import { TouchControls } from './TouchControls';
 import { levels, touchDevice, useQuality } from '../game/quality';
@@ -41,6 +43,9 @@ export function Hud() {
     [waveHeight],
   );
 
+  const journal = useGameStore((s) => s.journal);
+  const count = useGameStore((s) => s.discoveries.length);
+  const toggleJournal = useGameStore((s) => s.toggleJournal);
   const giant = useGameStore((s) => s.giantCue);
   const current = useGameStore((s) => s.currentCue);
   const target = rings[useGameStore((s) => s.nextRing)];
@@ -56,6 +61,7 @@ export function Hud() {
   const camera = useGameStore((s) => s.camera);
   const subject = useGameStore((s) => s.subject);
   const photo = useGameStore((s) => s.photo);
+  if (journal) return <Journal />;
   if (hidden) return null;
   if (photo) return <PhotoHud />;
   const flying = camera === 'Free';
@@ -157,6 +163,7 @@ export function Hud() {
         mobile ? 'hud mobile' : pointerLocked ? 'hud hud--playing' : 'hud'
       }
     >
+      <DiscoveryNotice />
       <header className="brand" aria-label="Swell ocean study">
         <span className="brand__eyebrow">Pacific Ocean</span>
         <h1>Swell</h1>
@@ -355,18 +362,32 @@ export function Hud() {
             <kbd>P</kbd> Photo
           </button>
         </div>
-        <button
-          className="reset-button giants-button"
-          type="button"
-          title="Swim with humpbacks (U)"
-          onClick={(event) => {
-            setOpen(false);
-            requestReset('giants');
-            event.currentTarget.blur();
-          }}
-        >
-          <kbd>U</kbd> Swimming with Giants
-        </button>
+        <div className="voyages">
+          <button
+            className="reset-button giants-button"
+            type="button"
+            title="Swim with humpbacks (U)"
+            onClick={(event) => {
+              setOpen(false);
+              requestReset('giants');
+              event.currentTarget.blur();
+            }}
+          >
+            <kbd>U</kbd> Swimming with Giants
+          </button>
+          <button
+            type="button"
+            className="reset-button giants-button"
+            aria-label="Ocean Journal"
+            title="Ocean Journal (Q)"
+            onClick={() => {
+              setOpen(false);
+              toggleJournal();
+            }}
+          >
+            <kbd>Q</kbd> Journal · {count}/{secrets.length}
+          </button>
+        </div>
         <div className="game-actions game-actions--travel">
           <button
             className="reset-button"
@@ -442,7 +463,9 @@ export function Hud() {
       {pointerLocked && <div className="reticle" aria-hidden="true" />}
 
       <footer className="hud-footer">
-        <span>H · Hide interface　 T · Light　 Y · Weather　 V · Camera</span>
+        <span>
+          Q · Journal　 H · Hide　 T · Light　 Y · Weather　 V · Camera
+        </span>
         <span className="hud-footer__coordinate">
           {location === 'Open water' && depth ? 'Below the waves' : location}
         </span>

@@ -1,3 +1,4 @@
+import { readJournal, type SecretId } from '../game/environment/secrets';
 import type { Pip, PipAction, Memory } from '../game/environment/pip';
 import type { GiantCue } from '../game/environment/giants';
 import type { CurrentCue } from '../game/ocean/current';
@@ -28,6 +29,10 @@ type Start =
   | 'current'
   | 'race';
 interface GameState {
+  journal: boolean;
+  toggleJournal: () => void;
+  discoveries: SecretId[];
+  newSecret: SecretId | null;
   pipMode: Pip['mode'];
   pipAvailable: boolean;
   pipMemory: Memory;
@@ -74,6 +79,10 @@ interface GameState {
 }
 
 export const useGameStore = create<GameState>((set) => ({
+  journal: false,
+  discoveries: readJournal(),
+  newSecret: null,
+  toggleJournal: () => set((s) => ({ journal: !s.journal, newSecret: null })),
   pipMode: 'away',
   pipAvailable: false,
   pipMemory: { friend: false, tags: 0, races: 0 },
@@ -140,6 +149,7 @@ export const useGameStore = create<GameState>((set) => ({
   requestReset: (start = 'ocean') =>
     set((state) => ({
       start,
+      newSecret: null,
       giantCue: '',
       sound: start === 'giants' && state.sound === 'ready' ? 'on' : state.sound,
       pipAction: null,

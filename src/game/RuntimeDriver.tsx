@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { secrets, saveJournal } from './environment/secrets';
 import { caveLight } from './environment/grotto';
 import { useFrame } from '@react-three/fiber';
 import { MathUtils } from 'three';
@@ -14,6 +16,29 @@ interface RuntimeDriverProps {
 }
 
 export function RuntimeDriver({ runtime }: RuntimeDriverProps) {
+  const noticeUntil = useRef(0);
+  // Read the swimmer after movement, never the camera or a reset's old position.
+  useFrame(() => {
+    const state = useGameStore.getState();
+    if (state.newSecret && runtime.time >= noticeUntil.current)
+      useGameStore.setState({ newSecret: null });
+    if (
+      state.discoveries.length === secrets.length ||
+      state.camera === 'Free' ||
+      state.camera === 'Wildlife' ||
+      state.photo
+    )
+      return;
+    for (const entry of secrets) {
+      if (state.discoveries.includes(entry.id) || !entry.found(runtime))
+        continue;
+      const discoveries = [...state.discoveries, entry.id];
+      noticeUntil.current = runtime.time + 4;
+      useGameStore.setState({ discoveries, newSecret: entry.id });
+      saveJournal(discoveries);
+      break;
+    }
+  });
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   useFrame((_, rawDelta) => {
     const delta = clampFrameDelta(rawDelta);
