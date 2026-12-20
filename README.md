@@ -4,6 +4,14 @@ A WebGL 2 ocean-swimming study built with React, React Three Fiber, Blender, and
 
 Swell opens at sunset. Watch the dolphins leap, then wait about seven seconds for the humpback to breach. The wave-aware camera follows the swimmer through the surface and over the reef. The swimmer blends float, crawl and dolphin kick animations.
 
+## Swimming with Giants
+
+[Inside the wake](./previews/giants.jpg) · [Sunset breach](./previews/giants-breach.jpg)
+
+Press **U** or choose **Swimming with Giants** from the sea panel. Listen for the humpback on your left, then press **W** or push the stick forward to catch her wake. You can release forward once the current takes you.
+
+Steer with **A / D** or the stick to get a different view of the mother and calf. Stay in the wake to rise alongside Pip for the breach, then watch the calf surface. Normal swimming resumes after the calf takes a breath. Press **C** or **Dive** to leave early, **U** to replay, or **R** to return to open water. Sound follows your existing mute setting.
+
 ## Meet Pip
 
 [Pip's greeting](./previews/pip.jpg) · [Playing tag](./previews/pip-tag.jpg) · [Racing through the reef](./previews/pip-race.jpg) · [Sunset leap](./previews/pip-duet.jpg)
@@ -154,6 +162,7 @@ Then open `http://127.0.0.1:5173`.
 - Y steps through Auto, Clear, Shower and Storm. Auto brings a rain front across the islands and clears again over a 155-second cycle. Wind strengthens the open-water swell and the lagoon shelters the swimmer. Reduced motion suppresses lightning flashes.
 - I starts the swimmer at the island approach, facing the cave.
 - K whistles for Pip or ends a visit. Once Pip trusts you, L starts tag and O starts a race.
+- U starts Swimming with Giants beside the humpback pair.
 - J starts the swimmer at Blue Rush for the underwater slalom and launch.
 - F starts the swimmer at Sunset break facing shore.
 - G starts the swimmer at East reef facing the cliffs.

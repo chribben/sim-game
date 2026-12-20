@@ -834,3 +834,14 @@ kbd {
     padding: 6px 9px;
   }
 }
+
+.reset-button.giants-button {
+  margin-top: 7px;
+  padding: 7px;
+  color: #c9f8ff;
+  background: linear-gradient(110deg, #15586f99, #257c8666);
+  border-color: #9adeef69;
+}
+.giants-button kbd {
+  margin-right: 6px;
+}

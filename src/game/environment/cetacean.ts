@@ -113,7 +113,7 @@ export function track(
       const level = sampleOcean(
         centre.x - 1.6,
         centre.z - 15.3,
-        runtime.encounterStart + t - clock,
+        runtime.encounterStart + t - runtime.giants.offset - clock,
         runtime.waveScale,
         sample,
       ).height;
@@ -126,7 +126,7 @@ export function track(
       const water = sampleOcean(
         x,
         z,
-        runtime.encounterStart + t,
+        runtime.encounterStart + t - runtime.giants.offset,
         runtime.waveScale,
         sample,
       ).height;

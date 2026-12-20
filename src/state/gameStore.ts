@@ -1,4 +1,5 @@
 import type { Pip, PipAction, Memory } from '../game/environment/pip';
+import type { GiantCue } from '../game/environment/giants';
 import type { CurrentCue } from '../game/ocean/current';
 import type { SurfCue } from '../game/player/bodysurf';
 import { create } from 'zustand';
@@ -18,7 +19,14 @@ export const subjects = [
   'Manta ray',
 ] as const;
 type Start =
-  'ocean' | 'island' | 'beach' | 'surf' | 'reef' | 'current' | 'race';
+  | 'giants'
+  | 'ocean'
+  | 'island'
+  | 'beach'
+  | 'surf'
+  | 'reef'
+  | 'current'
+  | 'race';
 interface GameState {
   pipMode: Pip['mode'];
   pipAvailable: boolean;
@@ -28,6 +36,7 @@ interface GameState {
   pipAction: PipAction | null;
   pipTrust: number;
   play: (action: PipAction) => void;
+  giantCue: GiantCue;
   currentCue: CurrentCue;
   rings: number;
   nextRing: number;
@@ -100,6 +109,7 @@ export const useGameStore = create<GameState>((set) => ({
   fov: 51,
   capture: 0,
   start: 'ocean',
+  giantCue: '',
   currentCue: '',
   rings: 0,
   nextRing: 0,
@@ -130,6 +140,8 @@ export const useGameStore = create<GameState>((set) => ({
   requestReset: (start = 'ocean') =>
     set((state) => ({
       start,
+      giantCue: '',
+      sound: start === 'giants' && state.sound === 'ready' ? 'on' : state.sound,
       pipAction: null,
       pipMode: 'away',
       pipCue: '',

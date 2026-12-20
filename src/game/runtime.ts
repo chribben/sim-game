@@ -1,3 +1,4 @@
+import { createGiants } from './environment/giants';
 import { createPip } from './environment/pip';
 import { createCurrent } from './ocean/current';
 import { createGuide } from './environment/guide';
@@ -12,6 +13,7 @@ import { ImpactWaves } from './ocean/impactWaves';
 import { DEFAULT_WAVE_HEIGHT } from './ocean/waves';
 
 export interface GameRuntime {
+  giants: ReturnType<typeof createGiants>;
   pip: ReturnType<typeof createPip>;
   current: ReturnType<typeof createCurrent>;
   guide: ReturnType<typeof createGuide>;
@@ -45,6 +47,7 @@ export interface GameRuntime {
 
 export function createGameRuntime(): GameRuntime {
   return {
+    giants: createGiants(),
     pip: createPip(),
     current: createCurrent(),
     guide: createGuide(),

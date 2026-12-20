@@ -30,6 +30,7 @@ import {
   track,
   type Species,
 } from './cetacean';
+import { giantCentre } from './giants';
 import { PipBubbles } from './PipBubbles';
 import { Spray } from '../effects/Spray';
 import { useGameStore } from '../../state/gameStore';
@@ -122,7 +123,9 @@ function Animal({
   );
 
   useFrame((_, dt) => {
-    const t = runtime.time - runtime.encounterStart;
+    const giants = runtime.giants;
+    const t =
+      runtime.time - runtime.encounterStart + (whale ? giants.offset : 0);
     const age = breachClock(t);
     const group = root.current!;
     const { centre, next, previous, contact, sample, heights } = scratch;
@@ -138,7 +141,10 @@ function Animal({
     const follow = adult ? smoothstep(Math.abs(age), 1.85, 3.8) : 1;
     centre.lerp(
       runtime.playerPosition,
-      1 - Math.exp(-Math.min(0.05, dt) * 1.8 * follow),
+      1 -
+        Math.exp(
+          -Math.min(0.05, dt) * (whale && giants.offset ? 0.36 : 1.8) * follow,
+        ),
     );
     // A wildlife shot needs an unobstructed circuit, even if the player
     // stopped on the headland. Use the offshore pod when watching from land.
@@ -151,6 +157,7 @@ function Animal({
       smoothstep(centre.z, mouthZ - runLength - 12, mouthZ - runLength + 8) *
       (1 - smoothstep(centre.z, mouthZ + 8, mouthZ + 30)) *
       (1 - smoothstep(Math.abs(runtime.playerPosition.x - BREAK_X), 10, 34));
+    if (whale && giants.cue) centre.copy(giantCentre);
     const trackX = centre.x;
     if (channel > 0) {
       const offset = whale ? 36 : turtle ? 21 : 25;
@@ -173,7 +180,7 @@ function Animal({
         ? 0
         : MathUtils.damp(
             scratch.escort,
-            moving * Math.max(visit, runtime.surf.blend),
+            giants.cue ? 1 : moving * Math.max(visit, runtime.surf.blend),
             1.25,
             step,
           );
@@ -207,7 +214,10 @@ function Animal({
           player.y + 0.42 * sin(sec * 1.44),
           smoothstep(runtime.depth, 0.4, 2),
         );
-        p.lerp(scratch.aim.set(x, y, z), escort);
+        const leap = giants.cue
+          ? Math.max(0, 2.6 - 4.9 * (giants.age + offset - 0.42) ** 2)
+          : 0;
+        p.lerp(scratch.aim.set(x, y + leap, z), escort);
       };
       path(group.position, 0);
       path(previous, -0.045);
@@ -245,14 +255,14 @@ function Animal({
         yaw,
         pitch,
         state.pipAction,
-        watching || state.camera === 'Free',
+        !!giants.cue || watching || state.camera === 'Free',
       );
       const guideCue = playing
         ? ''
         : guideDolphin(
             runtime,
             Math.min(0.05, dt),
-            watching || state.camera === 'Free',
+            !!giants.cue || watching || state.camera === 'Free',
             group.position,
             yaw,
             pitch,
@@ -310,7 +320,12 @@ function Animal({
       (runtime.underwater || y > -length * 0.58 - 2.6) &&
       frustum.intersectsSphere(scratch.bounds);
     if (group.visible) {
-      const stroke = t * (whale ? 1.78 : turtle ? 2.16 : 6.71) + id * 2.15;
+      const strokeTime =
+        whale && giants.cue === 'listen'
+          ? t + 0.32 * sin(runtime.time * 1.4)
+          : t;
+      const stroke =
+        strokeTime * (whale ? 1.78 : turtle ? 2.16 : 6.71) + id * 2.15;
       const glide = 0.74 + 0.26 * sin(t * 0.71 + id);
       const flight = adult
         ? pose.airborne
@@ -322,7 +337,8 @@ function Animal({
         for (let i = 0; i < 5; i++) {
           const sweep =
             (0.065 + i * 0.023) * sin(stroke - i * 0.62) * glide * (1 - flight);
-          const drive = effort * (0.112 + i * 0.012) * sin(age * 4.6 - i * 0.61);
+          const drive =
+            effort * (0.112 + i * 0.012) * sin(age * 4.6 - i * 0.61);
           const arch =
             flight * (whale ? 0.098 : 0.074) * cos(age * 2.25 - i * 0.34);
           bend('Spine' + i, sweep + drive + arch, 0, -0.015 * (1 - flight));
@@ -488,7 +504,10 @@ export function Encounters({ runtime }: { runtime: GameRuntime }) {
   // After the swimmer positions the camera and before any animal updates.
   useFrame(({ camera }) => {
     camera.updateMatrixWorld();
-    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    projection.multiplyMatrices(
+      camera.projectionMatrix,
+      camera.matrixWorldInverse,
+    );
     frustum.setFromProjectionMatrix(projection);
   }, -36);
 

@@ -7,6 +7,7 @@ import {
   inSpan,
   riding,
 } from '../ocean/current';
+import { advanceGiants, createGiants, giantStart } from '../environment/giants';
 import { createPip } from '../environment/pip';
 import { createGuide } from '../environment/guide';
 import { inWreck, wreck, wreckRange } from '../environment/wreck';
@@ -98,25 +99,31 @@ export function Swimmer({ runtime }: SwimmerProps) {
     if (shouldReset) {
       lastResetVersion.current = resetVersion;
       initialized.current = true;
+      const giants = state.start === 'giants';
+      runtime.giants = createGiants(giants);
       const rush = state.start === 'current' || state.start === 'race';
-      const startX = rush
-        ? BREAK_X
-        : state.start === 'reef'
-          ? reefStart.x
-          : state.start === 'surf'
-            ? BREAK_X
-            : 0;
-      const startZ = rush
-        ? mouthZ
-        : state.start === 'reef'
-          ? reefStart.z
-          : state.start === 'surf'
-            ? surfStartZ(runtime.time)
-            : state.start === 'beach'
-              ? beachStart
-              : state.start === 'island'
-                ? approach
-                : 0;
+      const startX = giants
+        ? giantStart.x
+        : rush
+          ? BREAK_X
+          : state.start === 'reef'
+            ? reefStart.x
+            : state.start === 'surf'
+              ? BREAK_X
+              : 0;
+      const startZ = giants
+        ? giantStart.z
+        : rush
+          ? mouthZ
+          : state.start === 'reef'
+            ? reefStart.z
+            : state.start === 'surf'
+              ? surfStartZ(runtime.time)
+              : state.start === 'beach'
+                ? beachStart
+                : state.start === 'island'
+                  ? approach
+                  : 0;
       runtime.cave = 0;
       runtime.pulse.w = -10;
       runtime.surf = createSurf();
@@ -147,6 +154,14 @@ export function Swimmer({ runtime }: SwimmerProps) {
       runtime.playerPosition.y = surface.height - 0.08;
       camera.position.set(startX, surface.height + 1.75, startZ + 4.65);
       scratch.cameraTarget.set(startX, surface.height + 0.78, startZ - 1.15);
+      if (giants) {
+        runtime.depth = -giantStart.y;
+        runtime.playerPosition.copy(giantStart);
+        runtime.cameraYaw = -0.28;
+        runtime.cameraPitch = -0.19;
+        camera.position.set(startX + 2.7, giantStart.y + 0.65, startZ + 3.6);
+        scratch.cameraTarget.copy(giantStart);
+      }
       if (rush) {
         runtime.depth = channelDepth(0);
         runtime.playerPosition.y = -runtime.depth;
@@ -208,6 +223,19 @@ export function Swimmer({ runtime }: SwimmerProps) {
         delta,
       );
     }
+    const diving = keys.has('KeyC') || touch.dive;
+    advanceGiants(
+      runtime,
+      scratch.input.y,
+      scratch.input.x,
+      !control || diving,
+      space,
+      state.camera === 'Follow' && !state.photo,
+      delta,
+    );
+    const giant = runtime.giants.cue;
+    if (giant !== state.giantCue) useGameStore.setState({ giantCue: giant });
+    if (giant) scratch.input.set(0, 0);
     // Look into the next bend rather than at the swimmer's lateral kick.
     if (riding(runtime.current.cue) && control && !state.photo) {
       const s = mouthZ - pos.z;
@@ -241,7 +269,6 @@ export function Swimmer({ runtime }: SwimmerProps) {
     );
     scratch.desiredVelocity.copy(scratch.movement).multiplyScalar(maxSpeed);
     const surf = runtime.surf;
-    const diving = keys.has('KeyC') || touch.dive;
     const current = runtime.current;
     const carried = advanceCurrent(
       runtime,
@@ -266,7 +293,8 @@ export function Swimmer({ runtime }: SwimmerProps) {
         delta,
       );
       const velocityBlend = 1 - Math.exp(-(moving ? 5.8 : 3.7) * delta);
-      runtime.playerVelocity.lerp(scratch.desiredVelocity, velocityBlend);
+      if (!giant)
+        runtime.playerVelocity.lerp(scratch.desiredVelocity, velocityBlend);
 
       // Slide along the coast when one component of the stroke meets rock.
 
@@ -350,15 +378,15 @@ export function Swimmer({ runtime }: SwimmerProps) {
       runtime.playerVelocity.z,
     );
 
-    if (carried || moving) {
-      const heading = carried || surf.active ? vel : scratch.movement;
+    if (carried || moving || (giant && runtime.playerSpeed > 0.2)) {
+      const heading = giant || carried || surf.active ? vel : scratch.movement;
       const desiredYaw = movementYaw(heading.x, heading.z);
       runtime.playerYaw = dampAngle(runtime.playerYaw, desiredYaw, 8.2, delta);
     }
 
     if (!carried) {
       const vertical =
-        control && !land.flight ? Number(space) - Number(diving) : 0;
+        control && !giant && !land.flight ? Number(space) - Number(diving) : 0;
       const sink = land.plunge * 6;
       land.plunge = Math.max(0, land.plunge - delta);
       const previousDepth = runtime.depth;

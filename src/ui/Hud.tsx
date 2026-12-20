@@ -41,6 +41,7 @@ export function Hud() {
     [waveHeight],
   );
 
+  const giant = useGameStore((s) => s.giantCue);
   const current = useGameStore((s) => s.currentCue);
   const target = rings[useGameStore((s) => s.nextRing)];
   const hits = useGameStore((s) => s.rings);
@@ -114,7 +115,22 @@ export function Hud() {
             ? 'Forward to surf · Menu to retry'
             : 'Hold W to surf · J to retry',
     }[current];
+  const giantHint =
+    giant &&
+    {
+      listen: mobile
+        ? 'Push forward · Dive to exit'
+        : 'W · Follow the whale song · C to exit',
+      catch: 'Slip into the wake behind her tail',
+      glide: mobile
+        ? 'Steer beside the calf · Dive to exit'
+        : 'A / D · Ride the wake · C to exit',
+      rise: 'She’s rising · Watch the surface',
+      breach: 'Humpback breach',
+      calf: 'Watch the calf come up for air',
+    }[giant];
   const hint =
+    giantHint ||
     (!watching && !flying && !racing && pipCue) ||
     (surf === 'ride' && surfHint) ||
     currentHint ||
@@ -122,17 +138,19 @@ export function Hud() {
     (!flying && !watching && guide);
   const status = watching
     ? subjects[subject]
-    : flying
-      ? 'Free camera'
-      : current && current !== 'ready' && surf !== 'ride'
-        ? `${current === 'air' ? 'Launch' : current === 'land' ? 'Finish' : 'Rings'} · ${hits}/${rings.length}`
-        : surf === 'ride' || surf === 'finish'
-          ? `Bodysurfing · ${meters} m`
-          : activity !== 'Swimming'
-            ? activity
-            : depth
-              ? depth.toFixed(1) + ' m deep'
-              : 'Surface';
+    : giant
+      ? 'Swimming with Giants'
+      : flying
+        ? 'Free camera'
+        : current && current !== 'ready' && surf !== 'ride'
+          ? `${current === 'air' ? 'Launch' : current === 'land' ? 'Finish' : 'Rings'} · ${hits}/${rings.length}`
+          : surf === 'ride' || surf === 'finish'
+            ? `Bodysurfing · ${meters} m`
+            : activity !== 'Swimming'
+              ? activity
+              : depth
+                ? depth.toFixed(1) + ' m deep'
+                : 'Surface';
   return (
     <div
       className={
@@ -165,7 +183,9 @@ export function Hud() {
       )}
       <section
         hidden={
-          mobile ? !open : surf === 'ride' || riding(current) || pip !== 'away'
+          mobile
+            ? !open
+            : !!giant || surf === 'ride' || riding(current) || pip !== 'away'
         }
         className="sea-panel"
         aria-labelledby="sea-state-title"
@@ -335,6 +355,18 @@ export function Hud() {
             <kbd>P</kbd> Photo
           </button>
         </div>
+        <button
+          className="reset-button giants-button"
+          type="button"
+          title="Swim with humpbacks (U)"
+          onClick={(event) => {
+            setOpen(false);
+            requestReset('giants');
+            event.currentTarget.blur();
+          }}
+        >
+          <kbd>U</kbd> Swimming with Giants
+        </button>
         <div className="game-actions game-actions--travel">
           <button
             className="reset-button"
