@@ -55,6 +55,10 @@ export function Hud() {
   const pipCue = useGameStore((s) => s.pipCue);
   const guide = useGameStore((s) => s.guideCue);
   const surf = useGameStore((s) => s.surfCue);
+  const outer = useGameStore((s) => s.outerRide);
+  const carves = useGameStore((s) => s.carves);
+  const airs = useGameStore((s) => s.airs);
+  const trick = useGameStore((s) => s.trick);
   const meters = useGameStore((s) => s.rideMeters);
   const activity = useGameStore((s) => s.activity);
   const ledge = useGameStore((s) => s.ledge);
@@ -73,6 +77,7 @@ export function Hud() {
     !watching &&
     surf &&
     {
+      wash: mobile ? 'Wipeout · Hold Rise' : 'Wipeout · Hold Space to surface',
       wait: 'Float here for the next wave',
       lineup: mobile
         ? 'Push forward + Sprint toward shore'
@@ -80,11 +85,32 @@ export function Hud() {
       catch: mobile
         ? 'Sprint now · Push forward'
         : 'Catch the wave · W + Shift',
-      ride: mobile
-        ? 'Steer with the stick · Dive to exit'
-        : 'Hold W · A / D to carve · C to dive',
+      ride:
+        trick === 'glide'
+          ? mobile
+            ? 'Steer with the stick · Dive to exit'
+            : 'Hold forward · C to dive'
+          : trick === 'roll'
+            ? 'Barrel roll · Keep swimming forward'
+            : trick === 'air'
+              ? 'Airborne · Keep forward for landing'
+              : trick === 'ready'
+                ? mobile
+                  ? 'Tap Rise · Steer to roll'
+                  : 'Space to jump · Add A or D to roll'
+                : trick === 'reverse'
+                  ? mobile
+                    ? 'Steer the other way to charge a leap'
+                    : 'Cut back the other way · Hold W'
+                  : mobile
+                    ? 'Steer left then right · Dive to exit'
+                    : 'Hold W · Link A and D turns · C to dive',
       calm: 'Raise wave height to surf',
-      finish: mobile ? 'Ride complete' : 'Ride complete · F to go again',
+      finish: mobile
+        ? 'Ride complete · Menu to retry'
+        : outer
+          ? 'Ride complete · X to go again'
+          : 'Ride complete · F to go again',
     }[surf];
   const currentHint =
     !flying &&
@@ -151,7 +177,7 @@ export function Hud() {
         : current && current !== 'ready' && surf !== 'ride'
           ? `${current === 'air' ? 'Launch' : current === 'land' ? 'Finish' : 'Rings'} · ${hits}/${rings.length}`
           : surf === 'ride' || surf === 'finish'
-            ? `Bodysurfing · ${meters} m`
+            ? `${outer ? 'Monster swell' : 'Bodysurfing'} · ${meters} m`
             : activity !== 'Swimming'
               ? activity
               : depth
@@ -164,6 +190,25 @@ export function Hud() {
       }
     >
       <DiscoveryNotice />
+      {trick !== 'glide' &&
+        (surf === 'ride' || surf === 'finish') &&
+        !watching &&
+        !flying && (
+          <div className="surf-stats">
+            <span>
+              {carves} {carves === 1 ? 'carve' : 'carves'}
+            </span>
+            <span className={trick === 'ready' ? 'charged' : ''}>
+              {trick === 'ready'
+                ? 'Launch ready'
+                : trick === 'roll'
+                  ? 'Barrel roll'
+                  : trick === 'air'
+                    ? 'In flight'
+                    : airs + ' landed'}
+            </span>
+          </div>
+        )}
       <header className="brand" aria-label="Swell ocean study">
         <span className="brand__eyebrow">Pacific Ocean</span>
         <h1>Swell</h1>
@@ -362,6 +407,29 @@ export function Hud() {
             <kbd>P</kbd> Photo
           </button>
         </div>
+        <button
+          type="button"
+          className="reset-button monster-button"
+          title="Ride Monster Swells at Outer Reef (X)"
+          onClick={(event) => {
+            setOpen(false);
+            requestReset('monster');
+            event.currentTarget.blur();
+          }}
+        >
+          <kbd>X</kbd> Monster Swells
+          <svg
+            width="48"
+            height="16"
+            viewBox="0 0 48 16"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+          >
+            <path d="M1 14C17 14 18 2 31 2Q38 2 40 8C32 3 28 14 46 14M13 14Q23 11 28 6M22 14L27 11" />
+          </svg>
+        </button>
         <div className="voyages">
           <button
             className="reset-button giants-button"

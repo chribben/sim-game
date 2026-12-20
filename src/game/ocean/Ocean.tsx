@@ -150,7 +150,9 @@ export function Ocean({ runtime }: OceanProps) {
     material.uniforms.uRide.value.set(
       -Math.sin(runtime.playerYaw),
       -Math.cos(runtime.playerYaw),
-      runtime.surf.blend * Math.max(0, 1 - runtime.depth * 3),
+      runtime.surf.air
+        ? 0
+        : runtime.surf.blend * Math.max(0, 1 - runtime.depth * 3),
     );
     material.uniforms.uPlayerPosition.value.copy(runtime.playerPosition);
   }, -40);

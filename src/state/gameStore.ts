@@ -20,6 +20,7 @@ export const subjects = [
   'Manta ray',
 ] as const;
 type Start =
+  | 'monster'
   | 'giants'
   | 'ocean'
   | 'island'
@@ -48,6 +49,10 @@ interface GameState {
   guideCue: string;
   surfCue: SurfCue;
   rideMeters: number;
+  outerRide: boolean;
+  carves: number;
+  airs: number;
+  trick: '' | 'glide' | 'reverse' | 'ready' | 'air' | 'roll';
   activity: Activity;
   ledge: boolean;
   camera: View;
@@ -125,6 +130,10 @@ export const useGameStore = create<GameState>((set) => ({
   guideCue: '',
   surfCue: '',
   rideMeters: 0,
+  outerRide: false,
+  carves: 0,
+  airs: 0,
+  trick: '',
   setCamera: (camera) => set({ camera }),
   nextSubject: () =>
     set((s) => ({

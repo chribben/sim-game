@@ -29,7 +29,7 @@ export function Spray({ runtime }: { runtime: GameRuntime }) {
   // leave a short trail of foam in the ocean shader instead.
   useFrame(() => {
     const surf = runtime.surf;
-    if (!surf.active || runtime.time < surf.sprayAt) return;
+    if (!surf.active || surf.air || runtime.time < surf.sprayAt) return;
     const surface = sampleOcean(
       runtime.playerPosition.x,
       runtime.playerPosition.z,
@@ -44,7 +44,8 @@ export function Spray({ runtime }: { runtime: GameRuntime }) {
     const forwardZ = -Math.cos(runtime.playerYaw);
     for (const side of [-1, 1]) {
       const i = runtime.impactIndex;
-      const power = 0.39 + 0.18 * Math.max(0, -side * surf.turn);
+      const power =
+        (surf.outer ? 0.52 : 0.39) + 0.24 * Math.max(0, -side * surf.turn);
       runtime.impacts[i].set(
         runtime.playerPosition.x - forwardZ * side * 0.34,
         runtime.playerPosition.z + forwardX * side * 0.34,

@@ -203,7 +203,9 @@ class Soundscape {
     target(
       this.surf.gain,
       (1 - 0.87 * r.cave) *
-        (sea + 0.12 * r.surf.approach + 0.35 * r.surf.blend) *
+        (sea +
+          0.12 * Math.min(3, r.surf.approach) +
+          (r.surf.air ? 0.09 : 0.35) * r.surf.blend) *
         (r.underwater ? 0.16 : 1) *
         (1 - 0.59 * MathUtils.smoothstep(r.landing.ground, 0, 8)),
     );

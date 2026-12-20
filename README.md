@@ -62,6 +62,18 @@ Press **J** or choose **Menu → Rush** to start 7 m underwater at the mouth of 
 - Hold forward through splashdown to catch the next wave at Sunset break. Use the default wave height or higher for a reliable ride.
 - Press **C** or **Dive** underwater to leave the flow and explore the arches. Press **J** or choose **Rush** again for a fresh run.
 
+## Monster Swells
+
+[Carving at Outer Reef](./previews/monster-swell.jpg)
+
+Press **X** or choose **Menu → Monster Swells**. The first wave is coming up behind you. Immediately hold **W + Shift** or push the stick forward with **Sprint**. Keep swimming forward when the wave catches you. You can release Sprint.
+
+- **Carve** by holding left or right for half a second while moving forward. Reverse direction and hold the turn until you see **Launch ready**.
+- **Jump** with a fresh press of **Space** or **Rise**. Keep steering sideways at takeoff for a barrel roll, or straighten out for a glide. Keep forward held to continue surfing after splashdown.
+- **Duck under** with **C** or **Dive** before the lip passes. Missing a big wave at the surface can push you under. Hold **Space** or **Rise** to resurface, or press **X** for a fresh set.
+
+Outer Reef waves travel at 12 m/s. Try Storm for a bigger wall of water, or Night for a moonlit ride. Sunset break also supports linked turns and jumps, and every third crest grows in heavy seas.
+
 ## Bodysurfing
 
 [Carving at sunset](./previews/bodysurfing.jpg) · [Glowing wake at night](./previews/night-ride.jpg)
@@ -175,6 +187,7 @@ Then open `http://127.0.0.1:5173`.
 - Q opens or closes the Ocean Journal.
 - U starts Swimming with Giants beside the humpback pair.
 - J starts the swimmer at Blue Rush for the underwater slalom and launch.
+- X starts Monster Swells at Outer Reef.
 - F starts the swimmer at Sunset break facing shore.
 - G starts the swimmer at East reef facing the cliffs.
 - B starts in Pearl Lagoon near the waterfall and the trail to North lookout.

@@ -43,6 +43,7 @@ export function useShortcuts() {
       if (event.code === 'KeyK') return s.play('whistle');
       if (event.code === 'KeyL') return s.play('tag');
       if (event.code === 'KeyO') return s.play('race');
+      if (event.code === 'KeyX') return s.requestReset('monster');
       if (event.code === 'KeyU') return s.requestReset('giants');
       if (event.code === 'KeyJ') {
         s.requestReset('current');

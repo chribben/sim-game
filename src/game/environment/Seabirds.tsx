@@ -198,7 +198,8 @@ export function Seabirds({ runtime }: { runtime: GameRuntime }) {
         MathUtils.smoothstep(reaction, -1.32, 0.08) *
         (1 - MathUtils.smoothstep(reaction, 0.28, 2.85));
       // Keep the near flock above the chase camera on a breaking wave.
-      pose.position.y += 3.85 * climb + 4.2 * runtime.surf.blend;
+      pose.position.y +=
+        3.85 * climb + 4.2 * runtime.surf.blend + (runtime.surf.outer ? 6 : 0);
       pose.rotation.set(
         0.24 * cos(wave),
         -a,
