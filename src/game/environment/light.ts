@@ -19,12 +19,13 @@ export function updateLight(
   light: ReturnType<typeof createLight>,
   mode: TimeOfDay,
   delta: number,
+  preview = false,
 ) {
   if (mode === 'Cycle') light.cycle += (Math.PI * 2 * delta) / 180;
   const target =
     mode === 'Cycle' ? Math.sin(light.cycle) : times.indexOf(mode) - 1;
   light.phase = MathUtils.damp(light.phase, target, 2.4, delta);
-  if (mode !== 'Cycle') light.cycle = Math.asin(light.phase);
+  if (!preview && mode !== 'Cycle') light.cycle = Math.asin(light.phase);
   light.day = MathUtils.smoothstep(-light.phase, 0, 1);
   light.night = MathUtils.smoothstep(light.phase, 0, 1);
   const height =

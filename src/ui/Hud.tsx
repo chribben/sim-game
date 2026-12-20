@@ -8,6 +8,7 @@ import { useState, useMemo, type CSSProperties } from 'react';
 
 import { MAX_WAVE_HEIGHT, MIN_WAVE_HEIGHT } from '../game/ocean/waves';
 import { useShortcuts } from '../game/input/useKeyboard';
+import { skies, skyTime, skyWeather } from '../game/environment/skyEvents';
 import { forecasts } from '../game/environment/weather';
 import { times } from '../game/environment/light';
 import { CameraControls, PhotoHud } from './CameraControls';
@@ -25,12 +26,15 @@ export function Hud() {
   const [open, setOpen] = useState(false);
   const preference = useQuality((s) => s.preference);
   const automatic = useQuality((s) => s.automatic);
-  const forecast = useGameStore((state) => state.forecast);
+  const skyMode = useGameStore((s) => s.skyMode);
+  const forecast = useGameStore((state) =>
+    skyWeather(state.skyMode, state.forecast),
+  );
   const location = useGameStore((state) => state.location);
   const hidden = useGameStore((state) => state.hidden);
   const sound = useGameStore((state) => state.sound);
   const toggleSound = useGameStore((state) => state.toggleSound);
-  const time = useGameStore((state) => state.timeOfDay);
+  const time = useGameStore((state) => skyTime(state.skyMode, state.timeOfDay));
   const depth = useGameStore((state) => state.depth);
   const waveHeight = useGameStore((state) => state.waveHeight);
   const setWaveHeight = useGameStore((state) => state.setWaveHeight);
@@ -279,7 +283,10 @@ export function Hud() {
               type="button"
               aria-pressed={option === time}
               onClick={(event) => {
-                useGameStore.setState({ timeOfDay: option });
+                useGameStore.setState({
+                  timeOfDay: option,
+                  skyMode: 'Natural',
+                });
                 event.currentTarget.blur();
               }}
             >
@@ -299,7 +306,32 @@ export function Hud() {
               key={mode}
               aria-pressed={mode === forecast}
               onClick={(e) => {
-                useGameStore.setState({ forecast: mode });
+                useGameStore.setState({ forecast: mode, skyMode: 'Natural' });
+                e.currentTarget.blur();
+              }}
+            >
+              {mode}
+            </button>
+          ))}
+        </div>
+        <div
+          className="light-controls sky-events"
+          role="group"
+          aria-label="Sky events"
+        >
+          {skies.map((mode) => (
+            <button
+              type="button"
+              key={mode}
+              aria-pressed={mode === skyMode}
+              title={
+                mode === 'Natural'
+                  ? 'Restore natural sky events (Z)'
+                  : mode + ' preview (Z)'
+              }
+              onClick={(e) => {
+                useGameStore.setState({ skyMode: mode });
+                setOpen(false);
                 e.currentTarget.blur();
               }}
             >
@@ -532,7 +564,8 @@ export function Hud() {
 
       <footer className="hud-footer">
         <span>
-          Q · Journal　 H · Hide　 T · Light　 Y · Weather　 V · Camera
+          Q · Journal　 H · Hide　 T · Light　 Y · Weather　 Z · Sky　 V ·
+          Camera
         </span>
         <span className="hud-footer__coordinate">
           {location === 'Open water' && depth ? 'Below the waves' : location}

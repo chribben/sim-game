@@ -107,6 +107,7 @@ export function Ocean({ runtime }: OceanProps) {
           uStirred: { value: false },
           uPlayerPosition: { value: new Vector3() },
           uSunDirection: { value: runtime.light.direction },
+          uEvents: { value: runtime.skyEvents.light },
           uDay: { value: 0 },
           uNight: { value: 0 },
           uDeepColor: { value: new Color('#021724') },

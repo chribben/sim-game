@@ -4,6 +4,14 @@ A WebGL 2 ocean-swimming study built with React, React Three Fiber, Blender, and
 
 Swell opens at sunset. Watch the dolphins leap, then wait about seven seconds for the humpback to breach. The wave-aware camera follows the swimmer through the surface and over the reef. The swimmer blends float, crawl and dolphin kick animations.
 
+## Rare skies
+
+[Aurora](./previews/aurora.jpg) · [Meteor shower](./previews/meteors.jpg) · [Ice halo](./previews/halo.jpg)
+
+Float under a clear night sky to catch a meteor shower or watch green and violet curtains drift over the islands. In fair weather, look for a ring around the sun or moon. Clouds can interrupt an event.
+
+Press **Z** or open **Menu** to cycle through Natural, Aurora, Meteors and Halo. Previewing a sky temporarily clears the weather and frames the horizon in Follow view. Choose Night before Halo for a lunar ring. Return to Natural to resume your previous settings. Changing the weather or time also ends the preview.
+
 ## Ocean Secrets
 
 [Ocean Journal](./previews/ocean-journal.jpg) · [The Tide Dial](./previews/tide-dial.jpg)

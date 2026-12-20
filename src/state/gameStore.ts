@@ -7,6 +7,7 @@ import { create } from 'zustand';
 
 import { clampWaveHeight, DEFAULT_WAVE_HEIGHT } from '../game/ocean/waves';
 
+import type { SkyMode } from '../game/environment/skyEvents';
 import type { Forecast } from '../game/environment/weather';
 import type { TimeOfDay } from '../game/environment/light';
 
@@ -69,6 +70,7 @@ interface GameState {
   togglePhoto: () => void;
   start: Start;
   location: string;
+  skyMode: SkyMode;
   forecast: Forecast;
   sound: 'ready' | 'on' | 'off';
   toggleSound: () => void;
@@ -143,6 +145,7 @@ export const useGameStore = create<GameState>((set) => ({
   savePhoto: () => set((s) => ({ capture: s.capture + 1 })),
   togglePhoto: () => set((s) => ({ photo: !s.photo, hidden: false })),
   location: 'Open water',
+  skyMode: 'Natural',
   forecast: 'Auto',
   sound: 'ready',
   toggleSound: () =>

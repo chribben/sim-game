@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 
+import { skies, skyTime, skyWeather } from '../environment/skyEvents';
 import { forecasts } from '../environment/weather';
 import { times } from '../environment/light';
 import { cameras, useGameStore } from '../../state/gameStore';
@@ -85,18 +86,32 @@ export function useShortcuts() {
         useGameStore.getState().requestReset('island');
         return;
       }
+      if (event.code === 'KeyZ') {
+        useGameStore.setState({
+          skyMode: skies[(skies.indexOf(s.skyMode) + 1) % skies.length],
+        });
+        return;
+      }
       if (event.code === 'KeyY') {
         useGameStore.setState((state) => ({
+          skyMode: 'Natural',
           forecast:
             forecasts[
-              (forecasts.indexOf(state.forecast) + 1) % forecasts.length
+              (forecasts.indexOf(skyWeather(state.skyMode, state.forecast)) +
+                1) %
+                forecasts.length
             ],
         }));
         return;
       }
       if (event.code === 'KeyT') {
         useGameStore.setState((state) => ({
-          timeOfDay: times[(times.indexOf(state.timeOfDay) + 1) % times.length],
+          skyMode: 'Natural',
+          timeOfDay:
+            times[
+              (times.indexOf(skyTime(state.skyMode, state.timeOfDay)) + 1) %
+                times.length
+            ],
         }));
         return;
       }

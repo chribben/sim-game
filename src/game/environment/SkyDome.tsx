@@ -8,12 +8,15 @@ import {
   Mesh,
 } from 'three';
 import type { GameRuntime } from '../runtime';
+import { skyEventsShader, meteorShader } from './skyEvents';
 import { skyPalette } from './light';
 
 const sky = /* glsl */ `
   varying vec3 direction;
   uniform float time,coverAmount,flash,bearing;
   ${skyPalette}
+  ${skyEventsShader}
+  ${meteorShader}
 
   float hash(vec2 p) {
     vec3 p3=fract(p.xyx*vec3(.1031,.11369,.13787));
@@ -56,6 +59,7 @@ const sky = /* glsl */ `
         vec2 st=ray.xz/(1.+h)*144.;
         color+=uNight*smoothstep(.03,.24,h)*(stars(st)+.6*stars(st*1.65))*vec3(1.3,1.9,2.4);
       }
+      color+=atmosphere(ray,true)+meteors(angle,h);
       vec3 glow=palette(vec3(1.,.45,.098),vec3(.75,.85,1.),vec3(.25,.55,1.));
       float size=mix(.022,.014,uDay);
       color+=glow*(.42*exp(-sunD*9.)+1.23*exp(-sunD*49.));
@@ -130,6 +134,8 @@ export function SkyDome({ runtime }: { runtime: GameRuntime }) {
       coverAmount: { value: 0 },
       flash: { value: 0 },
       bearing: { value: 0 },
+      uEvents: { value: runtime.skyEvents.light },
+      uStreaks: { value: runtime.skyEvents.streaks },
       uDay: { value: 0 },
       uNight: { value: 0 },
       uSunDirection: { value: runtime.light.direction },
@@ -157,7 +163,11 @@ export function SkyDome({ runtime }: { runtime: GameRuntime }) {
     hemi.intensity = 1.81 + day * 0.4 - night * 0.91;
     sun.intensity *= 1 - 0.76 * weather.cover;
     hemi.intensity *= 1 - 0.27 * weather.cover + 0.52 * weather.flash;
-    hemi.color.lerp(blue, weather.cover * 0.51);
+    hemi.color.lerp(
+      blue,
+      weather.cover * 0.51 + runtime.skyEvents.light.x * 0.47,
+    );
+    hemi.intensity += runtime.skyEvents.light.x * 0.24;
     if (runtime.underwater) {
       sun.position.y = 560;
       sun.color.lerp(blue, 0.68);

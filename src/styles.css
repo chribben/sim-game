@@ -1061,3 +1061,12 @@ kbd {
     right: auto;
   }
 }
+
+.light-controls.sky-events {
+  margin-top: 5px;
+  background: linear-gradient(110deg, #072939b0, #14473b7d, #38296283);
+}
+.sky-events button[aria-pressed='true'] {
+  background: #afeadf;
+  color: #0c303b;
+}

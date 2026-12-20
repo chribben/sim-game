@@ -567,6 +567,17 @@ export function Swimmer({ runtime }: SwimmerProps) {
     scratch.desiredTarget.y += wall * 0.86 - clearance * 0.45;
     scratch.desiredTarget.y += rushBlend * (airborne ? 0.2 : 0.49);
     scratch.desiredTarget.y += 0.78 - dive * 0.68 - land.upright * 0.45;
+    // Give sky previews room above the islands without changing player input.
+    const skyView =
+      state.skyMode !== 'Natural' && state.camera === 'Follow' && !state.photo
+        ? (1 - dive) *
+          (1 - runtime.cave) *
+          (1 - land.upright) *
+          (1 - surf.blend) *
+          (1 - rushBlend) *
+          (1 - wall)
+        : 0;
+    scratch.desiredTarget.y += 1.65 * skyView;
     // Look up as the passage opens so the vault is visible from the pool.
     scratch.desiredTarget.y +=
       0.57 * runtime.cave * (1 - dive) * (1 - land.upright);
@@ -585,7 +596,8 @@ export function Swimmer({ runtime }: SwimmerProps) {
     const arc = land.flight
       ? MathUtils.smoothstep(land.flight, 0, 0.72)
       : 1 - MathUtils.smoothstep(runtime.time - land.splash, 0, 1.12);
-    const cameraDistance = 4.65 - dive * 0.55 - arc * 0.87 - surf.blend * 0.96;
+    const cameraDistance =
+      4.65 + 2.2 * skyView - dive * 0.55 - arc * 0.87 - surf.blend * 0.96;
     if (hit) scratch.cameraTarget.copy(pos);
     const horizontalDistance = cameraDistance * Math.cos(runtime.cameraPitch);
     scratch.desiredCamera

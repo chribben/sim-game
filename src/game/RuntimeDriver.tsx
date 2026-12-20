@@ -7,6 +7,7 @@ import { MathUtils } from 'three';
 import { useGameStore } from '../state/gameStore';
 import { updateWeather } from './environment/weather';
 import { shelter } from './environment/coast';
+import { updateSkyEvents, skyTime, skyWeather } from './environment/skyEvents';
 import { updateLight } from './environment/light';
 import { clampFrameDelta } from './math';
 import type { GameRuntime } from './runtime';
@@ -44,12 +45,26 @@ export function RuntimeDriver({ runtime }: RuntimeDriverProps) {
     const delta = clampFrameDelta(rawDelta);
     runtime.time += delta;
     runtime.swells.update(runtime.time);
-    updateLight(runtime.light, useGameStore.getState().timeOfDay, delta);
+    const { skyMode, forecast, timeOfDay } = useGameStore.getState();
+    updateLight(
+      runtime.light,
+      skyTime(skyMode, timeOfDay),
+      delta,
+      skyMode !== 'Natural',
+    );
     updateWeather(
       runtime.weather,
-      useGameStore.getState().forecast,
+      skyWeather(skyMode, forecast),
       delta,
       runtime.time,
+      motion.matches,
+    );
+    updateSkyEvents(
+      runtime.skyEvents,
+      skyMode,
+      runtime.light.night,
+      runtime.weather.cover,
+      delta,
       motion.matches,
     );
     const { x, z } = runtime.playerPosition;

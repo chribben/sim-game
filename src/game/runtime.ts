@@ -1,3 +1,4 @@
+import { createSkyEvents } from './environment/skyEvents';
 import { createGiants } from './environment/giants';
 import { createPip } from './environment/pip';
 import { createCurrent } from './ocean/current';
@@ -13,6 +14,7 @@ import { ImpactWaves } from './ocean/impactWaves';
 import { DEFAULT_WAVE_HEIGHT } from './ocean/waves';
 
 export interface GameRuntime {
+  skyEvents: ReturnType<typeof createSkyEvents>;
   giants: ReturnType<typeof createGiants>;
   pip: ReturnType<typeof createPip>;
   current: ReturnType<typeof createCurrent>;
@@ -47,6 +49,7 @@ export interface GameRuntime {
 
 export function createGameRuntime(): GameRuntime {
   return {
+    skyEvents: createSkyEvents(),
     giants: createGiants(),
     pip: createPip(),
     current: createCurrent(),

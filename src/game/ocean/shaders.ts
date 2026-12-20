@@ -1,6 +1,7 @@
 import { caveShader, pulseShader } from '../environment/grotto';
 import { breakShader } from './surfBreak';
 import { coast } from '../environment/coast';
+import { skyEventsShader } from '../environment/skyEvents';
 import { skyPalette } from '../environment/light';
 import { impactShader } from './impactWaves';
 import { wakeSamples } from './swimmerWake';
@@ -145,6 +146,7 @@ export const oceanFragmentShader = /* glsl */ `
   uniform vec4 uWhale[8];
   uniform vec4 uDolphin[9];
   ${skyPalette}
+  ${skyEventsShader}
   uniform vec3 uDeepColor;
   uniform vec3 uSurfaceColor;
 
@@ -317,6 +319,7 @@ export const oceanFragmentShader = /* glsl */ `
 
     vec3 reflectedDirection = reflect(-viewDirection, normal);
     vec3 reflectedSky = skyLight(reflectedDirection);
+    if(gl_FrontFacing && uEvents.x+uEvents.z>.001) reflectedSky+=atmosphere(reflectedDirection,false)*.79;
     // Broad reflection of the volcanic skyline. The high-frequency part
     // is lost to wave roughness before the light reaches the camera.
     if(reflectedDirection.y<.31 && gl_FrontFacing){
